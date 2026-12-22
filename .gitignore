@@ -1,0 +1,43 @@
+# 环境变量与密钥（只提交 .env.example）
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+*.local
+
+# 数据库导出与备份产物
+backups/
+*.sql.gz
+*.sql.zip
+*.dump
+*.bak
+
+# 用户上传文件
+uploads/
+media/
+
+# 日志
+logs/
+*.log
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
