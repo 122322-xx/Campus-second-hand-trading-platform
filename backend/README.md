@@ -1,10 +1,17 @@
 # 后端（FastAPI）
 
-> 状态：待实现。本目录目前只有规划说明。
+> 状态：待实现。第 2 棒 B 主责；目录目前只有规划说明和可提交的环境变量示例。  
+> 接棒要求与交付条件见 [四棒接力顺序表](../docs/project_order.md)，环境约定见 [environment.md](../docs/environment.md)。
 
 ## 目标
 
 提供书循环平台的全部业务 API，使用显式 SQL 和事务连接 MySQL，使视图、存储过程、触发器、权限与并发控制能够直接演示和验收。
+
+第 2 棒 B 除了 FastAPI 后端，还负责：
+
+- `db/04_procedures.sql`、`db/05_triggers.sql` 的存储过程和触发器实现。
+- 幂等、行锁、版本号、双连接并发和 `READ COMMITTED` 隔离级别实验。
+- `docs/handoff-2.md` 的启动命令、测试账号、已通过测试和已知问题。
 
 ## 计划技术栈
 
@@ -29,9 +36,25 @@ backend/
 │   ├── api/                 路由
 │   └── services/            业务逻辑与 SQL
 ├── tests/
+├── .env.example             可提交的占位配置
+├── .env                     本机真实配置，不提交
 ├── requirements.txt
 └── README.md
 ```
+
+## 配置与 AI 模式
+
+每个人从示例复制自己的配置：
+
+```powershell
+Copy-Item backend\.env.example backend\.env
+```
+
+- 本地数据库统一为 `bookcycle`，应用连接账号使用 `cx_app`，不使用 root。
+- `AI_MODE=mock`：无需 key，返回与真实模式相同结构的 JSON，供 C 联调、自动化测试和演示兜底。
+- `AI_MODE=real`：从 `LLM_API_KEY` 读取密钥，调用 `LLM_API_BASE` 指定的 OpenAI 兼容接口；缺少配置时启动给出明确提示。
+- `LLM_API_KEY` 只放本机 `backend/.env` 或最终演示机的受控环境，不进入前端代码、日志、数据库和 Git。
+- 真实 `.env` 已被 `.gitignore` 忽略；仓库只能提交 `.env.example`。
 
 ## 计划 API 分组
 
@@ -53,14 +76,17 @@ backend/
 - 公共接口只返回脱敏手机号；管理员接口也受角色控制。
 - 应用账号 `cx_app` 不使用 root，权限由 `db/` 中 DCL 脚本配置。
 - 端到端测试需在真实 MySQL 上运行；单元测试不应假装完成了数据库验收。
+- 第 2 棒结束前按 [handoff 模板](../docs/handoff-template.md) 生成 `docs/handoff-2.md`，下一棒先复跑其中的验证命令。
 
 ## 当前状态
 
+- [x] `.env.example`（占位配置）
 - [ ] 依赖清单与配置读取
 - [ ] 数据库连接、事务封装
 - [ ] 认证与 RBAC
 - [ ] 挂牌、搜索、收藏
-- [ ] 订单存储过程接入
-- [ ] 评价与 AI 估价
+- [ ] 存储过程与触发器（`db/04`、`db/05`）
+- [ ] 订单存储过程接入与幂等
+- [ ] 评价与 AI 估价（`mock`/`real`）
 - [ ] 管理、导入和备份接口
-- [ ] pytest 与双连接并发测试说明
+- [ ] pytest、双连接并发和隔离级别测试

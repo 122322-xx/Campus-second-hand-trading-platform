@@ -1,8 +1,9 @@
 # S1—S21 验收对照
 
-> 版本：v1.0（计划阶段）  
+> 版本：v1.1（与四棒接力对齐）  
 > 状态：**全部待实现、待验收**；本表记录计划证据位置，不代表功能已完成。  
-> 维护：D 汇总，A/B/C 提供各自模块证据。
+> 维护：D 汇总，A/B/C 提供各自模块证据。  
+> 执行顺序与主责以 [project_order.md](project_order.md) 为准。
 
 ## 1. 使用说明
 
@@ -11,32 +12,33 @@
 - 状态建议使用：`待实现` → `进行中` → `待验收` → `已验收`。
 - S4 是 S5—S7 的章节总项，S8 是 S9—S12 的章节总项，S18 是 S17 的操作方式补充；总项通过时子项也应有独立证据。
 - P0 范围为 S1—S21；P1 的创新点不能替代基础验收点。
+- 每棒结束前复跑上一棒 `handoff-X.md` 中的验证命令，并把本轮证据和遗留问题写入新的 `handoff-X.md`；未完成交棒条件不进入下一棒。
 
 ## 2. 验收总表
 
-| 编号 | 踩分点 | 计划实现位置 | 计划证据 | 主责 | 复核 | 当前状态 |
-|---|---|---|---|---|---|---|
-| S1 | 创建基本表 | `db/01_tables.sql` | 13 张业务与权限表 + 3 张支撑表；主键、外键、检查约束和生成列检查 | A | B、D | 待实现 |
-| S2 | 导入数据 | `data/`、管理员导入接口、`db/09_backup_restore.sql` | CSV 生成与导入成功；`LOAD DATA` 示例；行级错误提示 | D | A、B | 待实现 |
-| S3 | 数据查询 | `db/08_queries.sql`、统计页面 | 多表连接、分组、子查询、`EXISTS`、窗口函数、分页和排序结果 | A | B、C | 待实现 |
-| S4 | 视图实验（总项） | `db/03_views.sql`、`v_available_listing` | S5—S7 的创建、查询、更新证据齐全 | A | C | 待实现 |
-| S5 | 创建视图 | `db/03_views.sql` | 至少 3 个核心视图创建成功；`SHOW CREATE VIEW` 输出 | A | D | 待实现 |
-| S6 | 查询视图 | `v_public_listing`、`v_course_price_stats`、前台搜索 | 实际查询结果；页面使用的 SQL 或视图来源 | C | A、B | 待实现 |
-| S7 | 更新视图 | `v_available_listing`、改价接口/验收中心 | 通过视图更新售价成功；`WITH CHECK OPTION` 拒绝非法更新的证据 | A | B、C | 待实现 |
-| S8 | 索引实验（总项） | `db/02_indexes.sql`、验收中心索引页 | `SHOW INDEX` 输出、查询计划与 S9—S12 证据 | A | D | 待实现 |
-| S9 | 创建唯一索引 | `db/02_indexes.sql` / 建表脚本 | 学号、订单号、评价订单号、手机号指纹等唯一索引 | A | D | 待实现 |
-| S10 | 创建复合索引 | `db/02_indexes.sql` | `listing(status, campus, created_at)` 存在；筛选查询使用证据 | A | B | 待实现 |
-| S11 | 创建表时创建索引 | `db/01_tables.sql` | `CREATE TABLE book` 中书名的索引定义；`listing` 或订单表内有效唯一约束的建表定义 | A | D | 待实现 |
-| S12 | 创建 HASH 索引 | `db/01_tables.sql` / `db/02_indexes.sql` | MEMORY 表 + `KEY ... USING HASH` 的建表/`SHOW INDEX` 证据 | A | D | 待实现 |
-| S13 | 实体完整性 | 约束测试脚本、`db/01`、验收中心 | 重复学号、负价格、买家=卖家、重复评价等被拒绝；错误信息记录 | A | D | 待实现 |
-| S14 | 参照完整性 | 外码、约束测试脚本 | 删除被引用父记录失败；插入不存在外键失败；图片/收藏/用户角色级联删除 | A | D | 待实现 |
-| S15 | 存储过程 | `db/04_procedures.sql`、预约/状态接口 | 正常预约、幂等重试、状态流转；失败回滚；调用结果记录 | A | B | 待实现 |
-| S16 | 触发器 | `db/05_triggers.sql` | 订单插入/状态变化写出 `order_event`；非法评价被拒；改价写审计 | A | B | 待实现 |
-| S17 | SQL 语句备份与恢复 | `scripts/backup_tables.*`、恢复脚本、管理员按钮 | `SELECT ... INTO OUTFILE` 成功；影子表恢复后行数和关键字段一致 | D | C、A | 待实现 |
-| S18 | 定时备份或按钮备份 | 管理端按钮、任务计划程序/cron、`backup_record` | 按钮触发备份；定时任务运行记录；备份状态和校验和可查 | D | C | 待实现 |
-| S19 | 客户端工具备份与恢复 | `scripts/backup_db.*`、`restore_db.*`、Workbench | `mysqldump` 整库/单表备份，`mysql`/`mysqlimport` 恢复；Workbench 演练截图 | D | A | 待实现 |
-| S20 | 自主存取控制 | `db/06_dac.sql`、`scripts/dac_demo.sql` | 最小权限账号、`GRANT`/`WITH GRANT OPTION`/`REVOKE`；越权查询失败证据 | D | A | 待实现 |
-| S21 | 并发控制 | `db/04`、`scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py` | 双连接只有一单成功；幂等重试不重复下单；同版本改价仅一个成功；隔离级别实验记录 | A | B | 待实现 |
+| 编号 | 踩分点 | 所属棒次 | 计划实现位置 | 计划证据 | 主责 | 复核 | 状态 |
+|---|---|---|---|---|---|---|---|
+| S1 | 创建基本表 | 第 1 棒 A | `db/01_tables.sql` | 13 张业务与权限表 + 3 张支撑表；主键、外键、检查约束和生成列检查 | A | B、D | 待实现 |
+| S2 | 导入数据 | 第 1 棒 A | `data/` 种子 CSV、`db/07_seed.sql`、管理员导入接口 | D 提供 CSV；A 完成可重复导入和种子数据核对；管理员导入接口与 `LOAD DATA` 示例 | A | B、D | 待实现 |
+| S3 | 数据查询 | 第 3 棒 C | `db/08_queries.sql`、统计页面 | 多表连接、分组、子查询、`EXISTS`、窗口函数、分页和排序结果；A 提供基础 SQL，C 接入页面 | C | A、B | 待实现 |
+| S4 | 视图实验（总项） | 第 1 棒 A（S6 由 C 交付） | `db/03_views.sql`、`v_available_listing` | S5—S7 的创建、查询、更新证据齐全；S6 查询页面由 C 完成 | A | C | 待实现 |
+| S5 | 创建视图 | 第 1 棒 A | `db/03_views.sql` | 至少 3 个核心视图创建成功；`SHOW CREATE VIEW` 输出 | A | D | 待实现 |
+| S6 | 查询视图 | 第 3 棒 C | `v_public_listing`、`v_course_price_stats`、前台搜索/统计页 | 实际查询结果；页面使用的 SQL 或视图来源；不能写死数据 | C | A、B | 待实现 |
+| S7 | 更新视图 | 第 1 棒 A | `v_available_listing`、改价接口/验收中心 | 通过视图更新售价成功；`WITH CHECK OPTION` 拒绝非法更新的证据 | A | B、C | 待实现 |
+| S8 | 索引实验（总项） | 第 1 棒 A | `db/02_indexes.sql`、验收中心索引页 | `SHOW INDEX` 输出、查询计划与 S9—S12 证据 | A | D | 待实现 |
+| S9 | 创建唯一索引 | 第 1 棒 A | `db/02_indexes.sql` / 建表脚本 | 学号、订单号、评价订单号、手机号指纹等唯一索引 | A | D | 待实现 |
+| S10 | 创建复合索引 | 第 1 棒 A | `db/02_indexes.sql` | `listing(status, campus, created_at)` 存在；筛选查询使用证据 | A | B | 待实现 |
+| S11 | 创建表时创建索引 | 第 1 棒 A | `db/01_tables.sql` | `CREATE TABLE book` 中书名的索引定义；`listing` 或订单表内有效唯一约束的建表定义 | A | D | 待实现 |
+| S12 | 创建 HASH 索引 | 第 1 棒 A | `db/01_tables.sql` / `db/02_indexes.sql` | MEMORY 表 + `KEY ... USING HASH` 的建表/`SHOW INDEX` 证据 | A | D | 待实现 |
+| S13 | 实体完整性 | 第 1 棒 A | 约束测试脚本、`db/01`、验收中心 | 重复学号、负价格、买家=卖家、重复评价等被拒绝；错误信息记录 | A | D | 待实现 |
+| S14 | 参照完整性 | 第 1 棒 A | 外码、约束测试脚本 | 删除被引用父记录失败；插入不存在外键失败；图片/收藏/用户角色级联删除 | A | D | 待实现 |
+| S15 | 存储过程 | 第 2 棒 B | `db/04_procedures.sql`、预约/状态接口 | 正常预约、幂等重试、状态流转；失败回滚；调用结果记录 | B | A | 待实现 |
+| S16 | 触发器 | 第 2 棒 B | `db/05_triggers.sql` | 订单插入/状态变化写出 `order_event`；非法评价被拒；改价写审计 | B | A | 待实现 |
+| S17 | SQL 语句备份与恢复 | 第 4 棒 D | `scripts/backup_tables.*`、恢复脚本、管理员按钮 | `SELECT ... INTO OUTFILE` 成功；影子表恢复后行数和关键字段一致 | D | C、A | 待实现 |
+| S18 | 定时备份或按钮备份 | 第 4 棒 D | 管理端按钮、任务计划程序/cron、`backup_record` | 按钮触发备份；定时任务运行记录；备份状态和校验和可查 | D | C | 待实现 |
+| S19 | 客户端工具备份与恢复 | 第 4 棒 D | `scripts/backup_db.*`、`restore_db.*`、Workbench | `mysqldump` 整库/单表备份，`mysql`/`mysqlimport` 恢复；Workbench 演练截图 | D | A | 待实现 |
+| S20 | 自主存取控制 | 第 4 棒 D | `db/06_dac.sql`、`scripts/dac_demo.sql` | 最小权限账号、`GRANT`/`WITH GRANT OPTION`/`REVOKE`；越权查询失败证据 | D | A | 待实现 |
+| S21 | 并发控制 | 第 2 棒 B | `db/04`、`scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py` | 双连接只有一单成功；幂等重试不重复下单；同版本改价仅一个成功；隔离级别实验记录 | B | A | 待实现 |
 
 ## 3. 重点验收判定标准
 
@@ -89,15 +91,17 @@
 
 | 交付物 | 计划位置 | 当前状态 |
 |---|---|---|
-| 建表、索引、视图、过程、触发器、DAC 脚本 | `db/` | 待实现 |
-| CSV 数据与导入接口 | `data/`、`backend/` | 待实现 |
+| 建表、索引、视图、种子、查询、过程、触发器、DAC 脚本 | `db/` | 待实现 |
+| 种子 CSV 与导入接口 | `data/`、`backend/` | 待实现 |
 | SQL 备份恢复与客户端备份恢复脚本 | `scripts/` | 待实现 |
-| 并发、乐观锁、隔离级别实验 | `scripts/` | 待实现 |
+| 并发、乐观锁、隔离级别实验 | `scripts/`、`db/04` | 待实现 |
 | 需求、ER、数据字典、报告 | `docs/` | 需求/ER/数据字典已有设计稿，报告待写 |
 | 应用系统 | `backend/`、`frontend/` | 待实现 |
+| 第 1—4 棒交棒记录 | `docs/handoff-1.md`—`handoff-4.md` | 待按模板填写 |
 | 四套验收证据与演示材料 | `docs/`、`ppt/` | 待收集 |
 | 答辩 PPT | `ppt/` | 待制作 |
-| `.env.example`，无真实密钥 | 根目录 | 已建立 |
+| 后端/前端环境变量示例，无真实密钥 | `backend/.env.example`、`frontend/.env.example` | 已建立 |
+| 本地/共享/最终演示环境 | 见 `environment.md` | 本地环境约定已有，待实际预检 |
 
 ## 5. 证据归档规范
 
@@ -106,11 +110,16 @@
 - 保留失败场景的证据；失败证明和成功结果同样重要。
 - 数据库备份、完整日志和含敏感信息的原始数据不提交仓库，只提交脱敏后的关键证据。
 - 本表状态变更时必须同时更新证据链接或报告章节，避免出现“状态完成但找不到证据”。
+- 交棒证据写入 `docs/handoff-X.md`，并注明下一棒需要复跑的验证命令。
 
 ## 6. 最后复核
 
 - [ ] S1—S21 全部有证据且报告中有对应说明。
 - [ ] 四个成员都能说明自己的验收点和复核点。
+- [ ] `docs/handoff-1.md`—`handoff-4.md` 已填写并通过下一棒复跑验证。
 - [ ] 现场演示环境有离线数据库备份、录屏和关键查询截图。
-- [ ] 报告中的分工与 [division.md](division.md) 一致。
+- [ ] 四个人的本地 MySQL 都能用同一套 `db/` 脚本重建 `bookcycle`。
+- [ ] 仓库只有 `.env.example`，没有真实 `.env`、`backend/.env`、`frontend/.env.local` 或 AI key。
+- [ ] 共享库或最终演示机已验证 mock 与 real 两种 AI 模式（至少 mock 可兜底）。
+- [ ] 报告中的分工与 [division.md](division.md) 和 [project_order.md](project_order.md) 一致。
 - [ ] 所有链接、截图和脚本路径在最终提交前已检查。

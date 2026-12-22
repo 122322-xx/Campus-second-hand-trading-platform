@@ -1,16 +1,16 @@
 # 数据字典
 
 > 项目：书循环——校园二手教材预约与循环平台  
-> 版本：v1.0（逻辑设计稿）  
+> 版本：v1.1（逻辑设计稿，对齐四棒接力）  
 > 状态：表结构尚未在 MySQL 中建立，`db/` 脚本待实现  
-> 主责：A；复核：B、C、D  
-> 配套文档：[ER 图](er.md)、[需求规格说明](requirements.md)、[验收对照](acceptance.md)
+> 设计主责：A；实现协作：B（存储过程、触发器、并发）、D（DCL、备份）；复核：B、C、D  
+> 配套文档：[ER 图](er.md)、[需求规格说明](requirements.md)、[验收对照](acceptance.md)、[四棒接力顺序表](project_order.md)
 
 ## 1. 数据库与命名约定
 
 | 项目 | 约定 |
 |---|---|
-| 数据库名 | `book_cycle` |
+| 数据库名 | `bookcycle` |
 | 字符集 / 排序规则 | `utf8mb4` / `utf8mb4_0900_ai_ci` |
 | 存储引擎 | 除 `hot_keyword_cache` 使用 MEMORY 外，其余表使用 InnoDB |
 | 主码 | 单列自增整数为主；联合主码仅用于用户角色和收藏等附属表 |
@@ -432,6 +432,7 @@
 - 权限演示需包含 `GRANT`、`WITH GRANT OPTION`、`REVOKE` 和越权访问失败记录，对应 S20。
 - 应用账号对 `student_user` 等表的权限只覆盖 API 必需操作；如果业务需要更强的隔离，进一步使用列级权限或专用视图。
 - 密码、AI 密钥和数据库口令不写入脚本；连接时使用环境变量或交互式提示。
+- 本地开发阶段可按 [environment.md](environment.md) 使用简化授权（`cx_app` 可临时授予 `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`EXECUTE`）；最终验收和 S20 以本表的最小权限方案为准。
 
 ## 9. 数据导入、备份与恢复接口
 
