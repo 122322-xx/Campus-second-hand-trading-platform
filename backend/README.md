@@ -1,7 +1,25 @@
 # 后端（FastAPI）
 
-> 状态：待实现。第 2 棒 B 主责；目录目前只有规划说明和可提交的环境变量示例。  
+> 准备阶段已提供 FastAPI 入口和两个健康检查接口。业务接口与数据库脚本待第 1 棒交接后实现。
 > 接棒要求与交付条件见 [四棒接力顺序表](../docs/project_order.md)，环境约定见 [environment.md](../docs/environment.md)。
+
+## 本地启动
+
+在仓库根目录打开 PowerShell。首次运行时用 Python 3.12 或更高版本创建虚拟环境，下面以 3.14 为例。
+
+```powershell
+py -3.14 -m venv .\backend\.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+```
+
+以后只需启动服务，按 Ctrl+C 停止。
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload --reload-dir backend\app
+```
+
+- [接口文档](http://127.0.0.1:8000/docs) 和 [服务检查](http://127.0.0.1:8000/health) 无需数据库和 AI 密钥。服务正常时返回 `{"status":"ok"}`。
+- [数据库检查](http://127.0.0.1:8000/health/db) 只在访问时连接本机 `127.0.0.1`。在 `backend/.env` 配好 `bookcycle` 库和 `cx_app` 账号后，查询成功返回 `{"database":"ok"}`。未配置或连接失败时返回 HTTP 503，不影响其他检查。
 
 ## 目标
 
@@ -42,12 +60,14 @@ backend/
 └── README.md
 ```
 
-## 配置与 AI 模式
+## 数据库配置与后续 AI 模式规划
 
-每个人从示例复制自己的配置：
+需要连接数据库时再复制示例并填写本机配置。当前健康检查不调用 AI。
 
 ```powershell
-Copy-Item backend\.env.example backend\.env
+if (-not (Test-Path -LiteralPath 'backend\.env')) {
+    Copy-Item -LiteralPath 'backend\.env.example' -Destination 'backend\.env'
+}
 ```
 
 - 本地数据库统一为 `bookcycle`，应用连接账号使用 `cx_app`，不使用 root。
@@ -81,8 +101,8 @@ Copy-Item backend\.env.example backend\.env
 ## 当前状态
 
 - [x] `.env.example`（占位配置）
-- [ ] 依赖清单与配置读取
-- [ ] 数据库连接、事务封装
+- [x] 依赖清单、服务健康检查和本地数据库配置读取
+- [ ] 真实 MySQL 联调与事务封装
 - [ ] 认证与 RBAC
 - [ ] 挂牌、搜索、收藏
 - [ ] 存储过程与触发器（`db/04`、`db/05`）
