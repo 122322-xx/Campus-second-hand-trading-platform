@@ -140,7 +140,7 @@
 - 四位成员本地安装 MySQL 8.0.35，数据库名统一为 `bookcycle`，字符集 `utf8mb4`；每个人本地数据独立，但表结构通过 Git 中的 `db/` 脚本同步。
 - 本地开发可使用自己的 MySQL；联调使用指定共享库；最终答辩只在一台电脑同时运行 MySQL、FastAPI 和构建后的前端。
 - 后端真实配置只放本机 `backend/.env`，从 [backend/.env.example](../backend/.env.example) 复制；前端公开配置放本机 `frontend/.env.local`，从 [frontend/.env.example](../frontend/.env.example) 复制。
-- AI key 只放在后端 `.env`；`AI_MODE=mock` 用于无 key 联调、自动化测试和兜底，`AI_MODE=real` 用于真实调用；前端永远只使用 `VITE_API_BASE_URL`。
+- AI key 只放在后端 `.env` 或后端进程环境变量（例如 `DEEPSEEK_API_KEY`）；`AI_MODE=mock` 用于无 key 联调、自动化测试和兜底，`AI_MODE=real` 用于真实调用；前端永远只使用 `VITE_API_BASE_URL`。
 - 不提交 `.env`、MySQL 数据目录、`*.ibd`、`*.frm`、备份导出、真实密钥、未脱敏个人信息或含敏感信息的截图。
 - 共享库的清库、导入、恢复操作由当次负责人统一执行并提前通知；不要用 root 运行应用。
 

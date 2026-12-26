@@ -50,3 +50,10 @@ $python = '.\backend\.venv\Scripts\python.exe'
 ```
 
 使用独立演示库，避免同时做其他写入。脚本会创建临时数据并按标记清理，自增编号可能跳号。[测试证据](../docs/evidence/phase3/) 中记录了 HTTP 返回值、行锁等待、结果行数和隔离级别实验。AI 估价的 `/api/ai/price-advice` 已由 C 在第 3 棒补齐并接入页面，接口说明见 [API 手册的 AI 估价一节](../docs/api.md#ai-估价)；正式备份恢复与 DAC 仍由 D 接入。
+
+## AI 真实模式
+
+- `AI_MODE=mock` 可直接演示和跑自动化测试；`AI_MODE=real` 调用真实模型。
+- `real` 模式优先使用 `LLM_API_KEY`；未填写或仍为占位符时读取后端进程环境变量 `DEEPSEEK_API_KEY`。只设置它时，未填的 `LLM_API_BASE` / `LLM_MODEL` 默认 `https://api.deepseek.com` / `deepseek-flash`。
+- 启动后端的终端需继承 `DEEPSEEK_API_KEY`（例如在本机 PowerShell 中已设置为用户/系统环境变量）。密钥只在后端使用，不写入前端、日志或 `ai_advice`；`/api/ai/price-advice` 返回的 `provider`、`fallback`、`fallback_code` 可用于确认是否走了真实模型。
+- 2026-12-26 已在本地以 `deepseek-flash`、提示词 `price-v2` 完成真实调用，证据见 [AI 真实联调记录](../docs/evidence/phase4/ai-live-deepseek.md)。

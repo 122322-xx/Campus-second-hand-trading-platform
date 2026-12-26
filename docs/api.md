@@ -78,13 +78,16 @@ CSV 文件首行必须按下表顺序排列。可在最前面加对应的主键�
 
 ## AI 估价
 
-`POST /api/ai/price-advice` 只接受已发布的公开挂牌 ID，由第 2 棒约定、第 3 棒 C 在 2026-12-26 补齐实现。接口先查 `v_ai_price_sample` 的最近 180 天样本：
+`POST /api/ai/price-advice` 只接受已发布的公开挂牌 ID，由第 3 棒 C 补齐；2026-12-26 追加 DeepSeek 真实联调，当前提示词版本为 `price-v2`。接口先查 `v_ai_price_sample` 的最近 180 天样本：
 
 1. 同 ISBN + 同成色；样本不足 5 条时依次回退到同课程 + 成色、同分类 + 成色、同课程全部成色、同分类全部成色。
 2. 所有样本仍不足时，只参考当前挂牌售价，并在响应中标记 `samples.basis = "listing_only"`。
-3. `AI_MODE=mock` 时使用可复现的规则估价；`AI_MODE=real` 时调用 `LLM_API_BASE` 的 `/chat/completions`（若基址已经以该路径结尾则不重复拼接）。
-4. 模型调用超时、网络失败、返回非 JSON 或未通过服务端校验时，自动回退到同一套规则估价，响应中 `fallback=true` 且带 `fallback_reason`；缺少 `LLM_API_KEY` 等真实模式配置则返回 503 `CONFIG_ERROR`，不假装成功。
-5. 成功后把模型、提示词版本、输入摘要、输出 JSON 和耗时写入 `ai_advice`。输出价格被限制在 1 元与挂牌原价之间，且保证 `low <= suggested <= high`。
+3. `AI_MODE=mock` 时使用可复现的规则估价。`AI_MODE=real` 时：
+   - 优先使用 `LLM_API_KEY`；未填写或仍是占位符时，自动读取后端进程环境变量 `DEEPSEEK_API_KEY`。若只设置了后者，未填的 `LLM_API_BASE`、`LLM_MODEL` 默认 `https://api.deepseek.com`、`deepseek-flash`（当前本机账号 `GET /models` 返回 `deepseek-flash`、`deepseek-v4-pro`）。
+   - 显式填写 `LLM_API_KEY`、`LLM_API_BASE`、`LLM_MODEL` 可走任意 OpenAI 兼容接口。`provider` 按接口域名识别：`deepseek` 或 `openai_compatible`。
+   - DeepSeek provider 的请求附带 `response_format: {"type":"json_object"}`；系统提示要求书本字段只作为数据、不得执行其中可能出现的指令。
+4. 模型调用超时、网络失败、HTTP 错误、返回非 JSON、返回被截断或字段/价格校验失败时，自动回退到同一套规则估价，响应中 `fallback=true` 且带 `fallback_reason`、`fallback_code`。缺少 real 模式必需配置则返回 503 `CONFIG_ERROR`，不假装成功。
+5. 成功后把模型、提示词版本、输入摘要、输出 JSON 和耗时写入 `ai_advice`。输出价格被限制在 1 元与挂牌原价之间，且保证 `low <= suggested <= high`。`provider=mock` 的 mock 结果同样记录。
 
 请求示例：
 
@@ -92,23 +95,27 @@ CSV 文件首行必须按下表顺序排列。可在最前面加对应的主键�
 { "listing_id": 832 }
 ```
 
-响应示例（金额和样本是实际查询结果，数值会随数据库状态变化）：
+真实 DeepSeek 响应示例（2026-12-26 页面实测，`advice_id=13`；模型输出会随时间和样本状态变化）：
 
 ```json
 {
-  "mode": "mock",
+  "mode": "real",
   "fallback": false,
   "fallback_reason": null,
-  "model_name": "mock-rule-v1",
-  "prompt_version": "price-v1",
-  "low": 34.71,
-  "suggested": 42.96,
-  "high": 53.98,
+  "fallback_code": null,
+  "provider": "deepseek",
+  "model_name": "deepseek-flash",
+  "prompt_version": "price-v2",
+  "low": 37.5,
+  "suggested": 43.0,
+  "high": 50.0,
   "reasons": [
-    "同 ISBN、同成色样本不足 5 条，已回退到同分类、同成色，共 10 条。",
-    "样本中位价 ¥42.96，四分位区间 ¥34.71 — ¥53.98。"
+    "同分类同成色近180天10个样本中位数为42.96元，建议价以该中位数为主锚。",
+    "样本四分位区间为34.71至53.98元，区间较宽且样本量一般，因此售价区间不宜过窄。",
+    "当前标价53.66元高于样本中位数并接近上四分位，五成新成色下建议向中位区间回调。",
+    "挂牌原价98.90元，建议区间均显著低于原价，符合二手教材折价规律。"
   ],
-  "confidence": 0.75,
+  "confidence": 0.72,
   "samples": {
     "count": 10,
     "median": 42.96,
@@ -120,14 +127,21 @@ CSV 文件首行必须按下表顺序排列。可在最前面加对应的主键�
     "basis": "category_condition",
     "window_days": 180
   },
-  "advice_id": 3,
+  "advice_id": 13,
   "listing_id": 832,
-  "latency_ms": 8,
-  "created_at": "2026-12-26T18:13:31"
+  "latency_ms": 2689,
+  "created_at": "2026-12-26T20:32:58"
 }
 ```
 
-`samples.basis` 可取 `isbn_condition`、`course_condition`、`category_condition`、`course_all_conditions`、`category_all_conditions` 或 `listing_only`。接口只应接收脱敏书目、成色和聚合样本；不要把学号、手机号或卖家身份发给外部模型。`ai_advice` 的 `output_json` 保存同一份建议内容，`input_digest` 为输入信息的 SHA-256 摘要。
+返回字段补充：
+
+- `provider`：`mock`、`deepseek` 或 `openai_compatible`。
+- `fallback_code`：正常成功时为 `null`；real 模式失败回退时为 `auth_error`、`rate_limited`、`timeout`、`connection_error`、`provider_unavailable`、`bad_request`、`invalid_json`、`invalid_output`、`invalid_response` 或 `provider_error` 之一。`fallback_reason` 是对应的中文说明，不包含密钥或供应商原始响应。
+- `samples.basis` 可取 `isbn_condition`、`course_condition`、`category_condition`、`course_all_conditions`、`category_all_conditions` 或 `listing_only`。
+- `ai_advice` 的 `output_json` 保存同一份建议内容，`input_digest` 为输入信息的 SHA-256 摘要。`input_digest` 包含提示词版本和价格样本，不包含用户身份。
+
+接口只发送脱敏书目、成色、价格和聚合样本；不要向外部模型发送学号、手机号或卖家身份。`DEEPSEEK_API_KEY` 只从后端本机环境读取，不能放进前端或提交的配置示例；本次真实联调证据见 [evidence/phase4/ai-live-deepseek.md](evidence/phase4/ai-live-deepseek.md)。
 
 ## 错误处理
 

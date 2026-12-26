@@ -12,6 +12,7 @@
 | `insights-overview.png` | S3/S6 数据洞察页顶部指标与查询说明 | 同上 |
 | `insights-charts.png` | 课程成交均价、分类分布与月度趋势图 | 同上 |
 | `ai-price-advice.png` | AI 估价页的建议区间、理由、置信度和样本 | 同上 |
+| `ai-price-advice-deepseek.png` | DeepSeek 真实模型返回的建议价、理由、置信度与 10 条样本；页面标注「DeepSeek 在线模型」、`deepseek-flash`、`price-v2` | 2026-12-26 追加真实联调 |
 | `publish-form.png` | 教材发布表单与实时预览 | 同上 |
 | `order-detail-pending.png` | 买家预约成功后的订单详情（待卖家确认） | 同上 |
 | `admin-overview.png` | 验收中心总览与 S1—S21 入口页 | 同上 |

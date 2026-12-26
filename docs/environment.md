@@ -166,6 +166,8 @@ LLM_MODEL=your_model
 
 不要在 `.env.example` 里写真实密码或真实 API key。前端另有一个只含 `VITE_API_BASE_URL` 的 `frontend/.env.example`，同样只能放公开配置。
 
+如果本机已经设置有 `DEEPSEEK_API_KEY` 环境变量，`AI_MODE=real` 时把 `LLM_API_KEY` 留为占位符即可由后端直接读取；`LLM_API_BASE`、`LLM_MODEL` 留空时默认 `https://api.deepseek.com`、`deepseek-flash`。显式填写 `LLM_API_KEY` 时则优先使用通用 OpenAI 兼容配置。完整说明见 [后端环境变量示例](../backend/.env.example) 和 [API 手册](api.md#ai-估价)。
+
 ### 3.3 `.gitignore`
 
 在仓库根目录加入：
@@ -224,7 +226,7 @@ C 的前端
    ↓
 B 的后端接口 /api/ai/price-advice
    ↓
-后端从 .env 读取 LLM_API_KEY
+后端从 .env 或系统环境变量读取 DEEPSEEK_API_KEY / LLM_API_KEY
    ↓
 后端调用 AI，校验返回 JSON
    ↓
@@ -244,6 +246,8 @@ VITE_LLM_API_KEY=...
 ```
 
 `VITE_` 变量会进入浏览器代码，等同于公开。
+
+密钥可以只存在本机进程环境变量 `DEEPSEEK_API_KEY` 中，不必复制进 `backend/.env`；两种方式都只留在后端本机，不能写进前端、文档、截图或提交的 `.env.example`。
 
 ### 4.2 每个人可以用自己的 key
 
@@ -288,12 +292,15 @@ AI_MODE=real
 - AI 估价真实调用；
 - 最终 demo。
 
+如果本机已有环境变量 `DEEPSEEK_API_KEY`，只需设置 `AI_MODE=real`，`LLM_API_KEY` 保持占位符；`LLM_API_BASE`、`LLM_MODEL` 可以留空（默认 `https://api.deepseek.com`、`deepseek-flash`），也可以按本机 `GET /models` 返回的模型显式填写。使用其他兼容接口时，显式填写 `LLM_API_BASE`、`LLM_API_KEY`、`LLM_MODEL`。
+
 后端建议这样处理：
 
 - 启动时检查当前模式；
 - `real` 模式下缺少 key 时给出明确启动提示；
 - 模型超时、返回非 JSON 或字段缺失时，回退到规则估价；
 - 记录模型名、提示词版本、输入摘要和耗时到 `ai_advice`；
+- 模型失败时返回 `fallback=true` 和安全的 `fallback_code`，不把供应商原始响应或密钥写进响应、日志；
 - 不把完整 key 写进日志。
 
 ---
