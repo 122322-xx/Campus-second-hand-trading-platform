@@ -46,6 +46,14 @@ export const adminApi = {
   events: (params = {}) => http.get('admin/events', { params }),
   audit: (params = {}) => http.get('admin/audit', { params }),
   expire: () => http.post('admin/expire'),
+  triggerBackup: (mode = 'MYSQLDUMP') =>
+    http.post('admin/backup', { mode }, { timeout: 240000 }),
+  restoreBackup: (backupId = null) =>
+    http.post(
+      'admin/backup/restore',
+      backupId ? { backup_id: backupId } : {},
+      { timeout: 240000 },
+    ),
   importCsv: (resource, file) => {
     const form = new FormData()
     form.append('file', file)

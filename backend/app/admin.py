@@ -1,5 +1,6 @@
 """Bounded, append-only catalog imports and read-only reporting for C."""
 import csv
+import json
 from io import StringIO
 from typing import Literal
 
@@ -177,6 +178,23 @@ def acceptance(user: Auditor, db: DB):
                      NON_UNIQUE AS non_unique,GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS fields
                      FROM information_schema.statistics WHERE table_schema=DATABASE()
                      GROUP BY TABLE_NAME,INDEX_NAME,INDEX_TYPE,NON_UNIQUE ORDER BY TABLE_NAME,INDEX_NAME"""),
-        "backup_records": db.all("""SELECT backup_id,backup_mode,started_at,finished_at,status
-                                     FROM backup_record ORDER BY backup_id DESC LIMIT 10"""),
+        "backup_records": db.all("""SELECT backup_id,file_name,backup_mode,checksum_sha256,
+                                           started_at,finished_at,status,operator_id,error_message
+                                    FROM backup_record ORDER BY backup_id DESC LIMIT 10"""),
+        "restore_checks": restore_checks(db),
     }
+
+
+def restore_checks(db):
+    rows = db.all("""SELECT audit_id,user_id,object_id AS backup_id,detail_json,created_at
+                     FROM operation_audit WHERE action='RESTORE_DRILL'
+                     ORDER BY audit_id DESC LIMIT 5""")
+    for row in rows:
+        detail = row.pop("detail_json")
+        if isinstance(detail, str):
+            try:
+                detail = json.loads(detail)
+            except json.JSONDecodeError:
+                detail = {}
+        row["detail"] = detail or {}
+    return rows

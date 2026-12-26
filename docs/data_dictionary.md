@@ -2,7 +2,7 @@
 
 > 项目：书循环——校园二手教材预约与循环平台  
 > 版本：v1.1（逻辑设计稿，对齐四棒接力）  
-> 状态：已由阶段二 `db/` 脚本在 MySQL 8.0.35 中建立并验证；应用层/权限/正式备份脚本仍待后续棒次
+> 状态：表结构由阶段二 `db/` 脚本在 MySQL 8.0.35 建立并验证；B/C/D 已分别补齐应用层、前端与 DAC/备份。最终验收见 [acceptance.md](acceptance.md) 与 [handoff-4.md](handoff-4.md)。
 > 设计主责：A；实现协作：B（存储过程、触发器、并发）、D（DCL、备份）；复核：B、C、D  
 > 配套文档：[ER 图](er.md)、[需求规格说明](requirements.md)、[验收对照](acceptance.md)、[四棒接力顺序表](project_order.md)
 

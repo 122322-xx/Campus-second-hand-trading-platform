@@ -1,0 +1,71 @@
+﻿# D / S20 最小权限与授权链实时证据
+# 时间: 2026-12-26 19:05:41
+# 账号: 管理员 login-path local；mysql --version => C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe  Ver 8.0.35 for Win64 on x86_64 (MySQL Community Server - GPL)
+# 命令: pwsh -NoProfile -File scripts/setup_dac.ps1；pwsh -NoProfile -File scripts/dac_demo.ps1
+# 结果: exit=0；密码变量全程不打印
+
+DAC least-privilege verification on local bookcycle (no passwords shown)
+--- SHOW GRANTS cx_app ---
+GRANT USAGE ON *.* TO `cx_app`@`localhost`
+GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON `bookcycle`.* TO `cx_app`@`localhost`
+exit=0
+--- SHOW GRANTS cx_ai_reader ---
+GRANT USAGE ON *.* TO `cx_ai_reader`@`localhost`
+GRANT SELECT ON `bookcycle`.`v_ai_price_sample` TO `cx_ai_reader`@`localhost`
+exit=0
+--- SHOW GRANTS cx_report_reader ---
+GRANT USAGE ON *.* TO `cx_report_reader`@`localhost`
+GRANT SELECT ON `bookcycle`.`v_course_price_stats` TO `cx_report_reader`@`localhost`
+GRANT SELECT ON `bookcycle`.`v_public_listing` TO `cx_report_reader`@`localhost`
+exit=0
+--- SHOW GRANTS cx_backup ---
+GRANT USAGE ON *.* TO `cx_backup`@`localhost`
+GRANT SHOW_ROUTINE ON *.* TO `cx_backup`@`localhost`
+GRANT SELECT, LOCK TABLES, SHOW VIEW, EVENT, TRIGGER ON `bookcycle`.* TO `cx_backup`@`localhost`
+exit=0
+--- cx_app can query business table ---
+900
+exit=0
+--- cx_app cannot create table ---
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'cx_app'@'localhost' for table 'dac_probe_should_fail'
+exit=1
+--- cx_app cannot read mysql.user ---
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'cx_app'@'localhost' for table 'user'
+exit=1
+--- cx_app has no GRANT OPTION ---
+ERROR 1142 (42000) at line 1: GRANT command denied to user 'cx_app'@'localhost' for table 'listing'
+exit=1
+--- cx_ai_reader can query AI context view ---
+820
+exit=0
+--- cx_ai_reader cannot read student_user ---
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'cx_ai_reader'@'localhost' for table 'student_user'
+exit=1
+--- cx_report_reader can query report view ---
+101
+exit=0
+--- cx_report_reader cannot update business data ---
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'cx_report_reader'@'localhost' for table 'listing'
+exit=1
+--- cx_backup cannot delete business data ---
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'cx_backup'@'localhost' for table 'favorite'
+exit=1
+--- cx_backup mysqldump --single-transaction --routines --triggers --events ---
+exit=0 bytes=586503
+--- create delegation demo accounts (temporary names) ---
+exit=0
+--- GRANT WITH GRANT OPTION on non-sensitive cache ---
+GRANT USAGE ON *.* TO `cx_delegator_f76d9561edaa`@`localhost`
+GRANT SELECT ON `bookcycle`.`hot_keyword_cache` TO `cx_delegator_f76d9561edaa`@`localhost` WITH GRANT OPTION
+exit=0
+--- delegator grants privilege to delegatee ---
+exit=0
+--- delegatee can query before REVOKE ---
+0
+exit=0
+--- administrator REVOKEs delegated privilege ---
+exit=0
+--- delegatee is denied after REVOKE ---
+ERROR 1044 (42000): Access denied for user 'cx_delegatee_f76d9561edaa'@'localhost' to database 'bookcycle'
+exit=1
+DAC demo passed: least privilege, GRANT OPTION, REVOKE and negative access checks.

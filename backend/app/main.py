@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import admin, ai, auth, catalog, listings, orders
+from . import admin, ai, auth, backup, catalog, listings, orders
 from .config import settings
 from .db import DB
 from .errors import fail, install_handlers
@@ -14,7 +14,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Idempotency-Key", "Content-Type"],
 )
 install_handlers(app)
-for module in (auth, catalog, listings, orders, admin, ai):
+for module in (auth, catalog, listings, orders, admin, backup, ai):
     app.include_router(module.router, prefix="/api")
 
 

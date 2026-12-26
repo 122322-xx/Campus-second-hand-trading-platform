@@ -60,7 +60,7 @@
         <AdminEventsTab v-else-if="activeTab === 'events'" />
         <AdminImportTab v-else-if="activeTab === 'import'" :can-write="canWrite" @refresh="loadAcceptance" />
         <AdminConcurrencyTab v-else-if="activeTab === 'concurrency'" :can-write="canWrite" />
-        <AdminBackupTab v-else-if="activeTab === 'backup'" :acceptance="acceptance" :loading="loading" :can-write="canWrite" />
+        <AdminBackupTab v-else-if="activeTab === 'backup'" :acceptance="acceptance" :loading="loading" :can-write="canWrite" @changed="loadAcceptance" />
       </div>
 
       <div class="admin-footnote">

@@ -1,7 +1,7 @@
 # S1—S21 验收对照
 
-> 版本 v1.4（阶段四 C 端联调与演示）
-> C 的 Vue 3 主流程、S3/S6 页面、AI 估价、验收中心和浏览器走查已交付；D 的 S17–S20、备份恢复、报告与 PPT 仍待完成。
+> 版本 v1.5（第 4 棒 D 最终交付）
+> A/B/C 主流程、页面和验证证据保持有效；D 已补齐 S17—S20、DCL、SQL/客户端备份恢复、定时任务、管理员备份入口、报告与 PPT。真实限制见 [handoff-4.md](handoff-4.md) 与 [report.md](report.md)。
 > 维护：D 汇总，A/B/C 提供各自模块证据。  
 > 执行顺序与主责以 [project_order.md](project_order.md) 为准。
 
@@ -18,27 +18,27 @@
 
 | 编号 | 踩分点 | 所属棒次 | 计划实现位置 | 计划证据 | 主责 | 复核 | 状态 |
 |---|---|---|---|---|---|---|---|
-| S1 | 创建基本表 | 第 1 棒 A | `db/01_tables.sql` | 16 张 BASE TABLE、20 个外键、5 个 CHECK、生成列已核对 | A | B、D | 待验收 |
-| S2 | 导入数据 | 第 1 棒 A | `data/`、`db/07_seed.sql`、`backend/app/admin.py`、验收中心导入页 | CSV、CLI、逐表计数及管理员上传分类、课程、书目已实测，支持行号定位与整批回滚；C 页面已接入 `import` tab | A | B、D | 待验收（C 页面已接） |
-| S3 | 数据查询 | 第 3 棒 C | `db/08_queries.sql`、`frontend/` 首页与数据洞察页 | A 已提供 JOIN、GROUP BY、子查询、EXISTS、窗口函数、分页样例；C 在页面上展示真实查询结果并实测 | C | A、B | 待验收 |
-| S4 | 视图实验（总项） | 第 1 棒 A（S6 由 C 交付） | `db/03_views.sql`、`v_available_listing`、验收中心对象页 | S5/S7 本机证据已备；S6 查询页面已由 C 接入并走查 | A | C | 待验收 |
-| S5 | 创建视图 | 第 1 棒 A | `db/03_views.sql` | 4 个视图创建成功；`SHOW FULL TABLES`/视图库存证据已记录 | A | D | 待验收 |
-| S6 | 查询视图 | 第 3 棒 C | `v_public_listing`、`v_course_price_stats`、前台搜索/数据洞察页 | 首页搜索与数据洞察页实际查询视图，课程成交价统计、最低价榜单和分页已走查 | C | A、B | 待验收 |
-| S7 | 更新视图 | 第 1 棒 A | `v_available_listing`、改价接口/我的挂牌页 | 通过视图改售价成功并回滚；`WITH CHECK OPTION` 拒绝改状态；C 改价入口携版本号并已实测 | A | B、C | 待验收 |
-| S8 | 索引实验（总项） | 第 1 棒 A | `db/02_indexes.sql`、验收中心索引页 | S9—S12 的 `SHOW INDEX`/`EXPLAIN` 证据已齐 | A | D | 待验收 |
-| S9 | 创建唯一索引 | 第 1 棒 A | `db/02_indexes.sql` / 建表脚本 | 学号、订单号、评价订单号、手机号指纹等唯一索引均有定义/核验 | A | D | 待验收 |
-| S10 | 创建复合索引 | 第 1 棒 A | `db/02_indexes.sql` | `listing(status, campus, created_at)` 存在；EXPLAIN 实际选中 | A | B | 待验收 |
-| S11 | 创建表时创建索引 | 第 1 棒 A | `db/01_tables.sql` | `book.idx_book_title` 建表内声明；多张表内唯一/普通索引已核对 | A | D | 待验收 |
-| S12 | 创建 HASH 索引 | 第 1 棒 A | `db/01_tables.sql` / `db/02_indexes.sql` | MEMORY 表 + `ix_hot_keyword USING HASH`；`SHOW INDEX` 报告 HASH | A | D | 待验收 |
-| S13 | 实体完整性 | 第 1 棒 A | 约束测试脚本、`db/01`、验收中心 | 重复主码/学号/指纹/评价被拒；非法售价、买家=卖家、非法评分被 CHECK 拒绝 | A | D | 待验收 |
-| S14 | 参照完整性 | 第 1 棒 A | 外码、约束测试脚本 | 孤儿外键插入被拒、父记录删除受限、图片/收藏/用户角色级联删除探针通过 | A | D | 待验收 |
-| S15 | 存储过程 | 第 2 棒 B | `db/04_procedures.sql`、`backend/app/orders.py` | 预约、幂等重试、冲突回滚、确认、取消、完成、超时释放和计数已实测 | B | A | 待验收 |
-| S16 | 触发器 | 第 2 棒 B | `db/05_triggers.sql`、`backend/tests/test_backend.py` | 订单事件和操作者、非法评价拦截、改价前后值均有断言 | B | A | 待验收 |
-| S17 | SQL 语句备份与恢复 | 第 4 棒 D | `scripts/backup_tables.*`、恢复脚本、管理员按钮 | `SELECT ... INTO OUTFILE` 成功；影子表恢复后行数和关键字段一致 | D | C、A | 待实现 |
-| S18 | 定时备份或按钮备份 | 第 4 棒 D | 管理端按钮、任务计划程序/cron、`backup_record` | 按钮触发备份；定时任务运行记录；备份状态和校验和可查 | D | C | 待实现 |
-| S19 | 客户端工具备份与恢复 | 第 4 棒 D | `scripts/backup_db.*`、`restore_db.*`、Workbench | `mysqldump` 整库/单表备份，`mysql`/`mysqlimport` 恢复；Workbench 演练截图 | D | A | 待实现 |
-| S20 | 自主存取控制 | 第 4 棒 D | `db/06_dac.sql`、`scripts/dac_demo.sql` | 最小权限账号、`GRANT`/`WITH GRANT OPTION`/`REVOKE`；越权查询失败证据 | D | A | 待实现 |
-| S21 | 并发控制 | 第 2 棒 B（C 页面入口） | `scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py`、验收中心并发实验 | 双买家一成一败、同键仅一单、同版本仅改价一次。四项隔离实验含脏读阻止及对照；C 页面已可实际触发并清理 | B | A | 待验收 |
+| S1 | 创建基本表 | 第 1 棒 A | `db/01_tables.sql` | 16 张 BASE TABLE、20 个外键、5 个 CHECK、生成列已核对 | A | B、D | 已验收 |
+| S2 | 导入数据 | 第 1 棒 A | `data/`、`db/07_seed.sql`、`backend/app/admin.py`、验收中心导入页 | CSV、CLI、逐表计数及管理员上传分类、课程、书目已实测，支持行号定位与整批回滚；C 页面已接入 `import` tab | A | B、D | 已验收 |
+| S3 | 数据查询 | 第 3 棒 C | `db/08_queries.sql`、`frontend/` 首页与数据洞察页 | A 已提供 JOIN、GROUP BY、子查询、EXISTS、窗口函数、分页样例；C 在页面上展示真实查询结果并实测 | C | A、B | 已验收 |
+| S4 | 视图实验（总项） | 第 1 棒 A（S6 由 C 交付） | `db/03_views.sql`、`v_available_listing`、验收中心对象页 | S5/S7 本机证据已备；S6 查询页面已由 C 接入并走查 | A | C | 已验收 |
+| S5 | 创建视图 | 第 1 棒 A | `db/03_views.sql` | 4 个视图创建成功；`SHOW FULL TABLES`/视图库存证据已记录 | A | D | 已验收 |
+| S6 | 查询视图 | 第 3 棒 C | `v_public_listing`、`v_course_price_stats`、前台搜索/数据洞察页 | 首页搜索与数据洞察页实际查询视图，课程成交价统计、最低价榜单和分页已走查 | C | A、B | 已验收 |
+| S7 | 更新视图 | 第 1 棒 A | `v_available_listing`、改价接口/我的挂牌页 | 通过视图改售价成功并回滚；`WITH CHECK OPTION` 拒绝改状态；C 改价入口携版本号并已实测 | A | B、C | 已验收 |
+| S8 | 索引实验（总项） | 第 1 棒 A | `db/02_indexes.sql`、验收中心索引页 | S9—S12 的 `SHOW INDEX`/`EXPLAIN` 证据已齐 | A | D | 已验收 |
+| S9 | 创建唯一索引 | 第 1 棒 A | `db/02_indexes.sql` / 建表脚本 | 学号、订单号、评价订单号、手机号指纹等唯一索引均有定义/核验 | A | D | 已验收 |
+| S10 | 创建复合索引 | 第 1 棒 A | `db/02_indexes.sql` | `listing(status, campus, created_at)` 存在；EXPLAIN 实际选中 | A | B | 已验收 |
+| S11 | 创建表时创建索引 | 第 1 棒 A | `db/01_tables.sql` | `book.idx_book_title` 建表内声明；多张表内唯一/普通索引已核对 | A | D | 已验收 |
+| S12 | 创建 HASH 索引 | 第 1 棒 A | `db/01_tables.sql` / `db/02_indexes.sql` | MEMORY 表 + `ix_hot_keyword USING HASH`；`SHOW INDEX` 报告 HASH | A | D | 已验收 |
+| S13 | 实体完整性 | 第 1 棒 A | 约束测试脚本、`db/01`、验收中心 | 重复主码/学号/指纹/评价被拒；非法售价、买家=卖家、非法评分被 CHECK 拒绝 | A | D | 已验收 |
+| S14 | 参照完整性 | 第 1 棒 A | 外码、约束测试脚本 | 孤儿外键插入被拒、父记录删除受限、图片/收藏/用户角色级联删除探针通过 | A | D | 已验收 |
+| S15 | 存储过程 | 第 2 棒 B | `db/04_procedures.sql`、`backend/app/orders.py` | 预约、幂等重试、冲突回滚、确认、取消、完成、超时释放和计数已实测 | B | A | 已验收 |
+| S16 | 触发器 | 第 2 棒 B | `db/05_triggers.sql`、`backend/tests/test_backend.py` | 订单事件和操作者、非法评价拦截、改价前后值均有断言 | B | A | 已验收 |
+| S17 | SQL 语句备份与恢复 | 第 4 棒 D | `scripts/backup_tables.*`、`restore_tables.ps1`、`db/09_backup_restore.sql`、管理员按钮 | `SELECT ... INTO OUTFILE` 成功；影子表 `LOAD DATA` 恢复后 900 行、校验和一致；证据 phase5 | D | C、A | 已验收 |
+| S18 | 定时备份或按钮备份 | 第 4 棒 D | 管理端按钮/API、Windows 任务计划、`backup_record` | 页面按钮真实成功并刷新；定时任务实际运行 `LastTaskResult=0`；状态/SHA-256/操作者可查 | D | C | 已验收 |
+| S19 | 客户端工具备份与恢复 | 第 4 棒 D | `scripts/backup_db.ps1`、`restore_db.ps1`、`mysqlimport_demo.ps1`、Workbench 自带 mysql/mysqldump | `mysqldump` 整库恢复 15 表/5058 行及对象核对；删除 3 行后重恢复到 240 行；mysqlimport 25 行一致；Workbench 自带 CLI 恢复通过。Workbench GUI 未演练，见报告限制 | D | A | 已验收（CLI；GUI 未演练） |
+| S20 | 自主存取控制 | 第 4 棒 D | `db/06_dac.sql`、`scripts/setup_dac.ps1`、`scripts/dac_demo.ps1`、`scripts/dac_demo.sql` | 4 个长期账号 `SHOW GRANTS`；允许/拒绝矩阵；WITH GRANT OPTION 转授、REVOKE 后失败（1044） | D | A | 已验收 |
+| S21 | 并发控制 | 第 2 棒 B（C 页面入口） | `scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py`、验收中心并发实验 | 双买家一成一败、同键仅一单、同版本仅改价一次。四项隔离实验含脏读阻止及对照；C 页面已可实际触发并清理 | B | A | 已验收 |
 
 ### 阶段三后端证据（2026-12-26）
 
@@ -51,6 +51,16 @@
 - [浏览器走查与缺陷修复](evidence/phase4/ui-verification.md)：覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。
 - C 补齐了 `/api/ai/price-advice` 和 `ai_advice` 留痕：`AI_MODE=mock` 可独立演示；`real` 模式调用兼容接口，调用/格式失败回退规则，缺少真实模式配置则明确报 503。`pytest backend\tests -q` 现有 9 项通过，`npm run build` 通过；复跑输出见 [verification.txt](evidence/phase4/verification.txt)。
 - 界面截图：[首页](assets/home-browse.png) · [数据洞察](assets/insights-overview.png) · [图表](assets/insights-charts.png) · [AI 估价](assets/ai-price-advice.png) · [发布](assets/publish-form.png) · [订单详情](assets/order-detail-pending.png) · [验收总览](assets/admin-overview.png) · [并发演示](assets/admin-concurrency.png)。
+
+### 阶段五 D 安全、备份与最终材料（2026-12-26）
+
+- [D 交接记录](handoff-4.md)、[最终报告](report.md)、[自主存取控制矩阵](security_matrix.md)。
+- DAC：[dac.txt](evidence/phase5/dac.txt)（4 个长期账号、允许/拒绝实测、WITH GRANT OPTION、REVOKE）。
+- SQL 表级备份与影子表：[sql_backup_demo.txt](evidence/phase5/sql_backup_demo.txt)（900 行，校验和 1410429383 相同）。
+- 客户端备份/隔离恢复/真实删除恢复/mysqlimport：[cli_backup_restore.txt](evidence/phase5/cli_backup_restore.txt)、[mysqlimport.txt](evidence/phase5/mysqlimport.txt)、[workbench_client.txt](evidence/phase5/workbench_client.txt)。
+- 定时任务：[scheduled_task.txt](evidence/phase5/scheduled_task.txt)（Windows 每日任务实际运行成功，backup_record #7）。
+- 管理员页面：[admin-backup.png](assets/admin-backup.png) 与 [UI 走查](evidence/phase5/ui_verification.md)；接口集成测试在 `backend/tests/test_backend.py`，D 复跑 `pytest` **10 passed**，`npm run build` 成功。
+- D 复核：刷新当前 main 的 `db/04_procedures.sql`；复跑 B 并发/乐观锁/隔离实验全部 PASS；Q9 三项违规为 0。复跑摘要见 [final_checks.txt](evidence/phase5/final_checks.txt)。
 
 ### 阶段二实际证据（2026-12-26）
 
@@ -110,17 +120,17 @@
 
 | 交付物 | 计划位置 | 当前状态 |
 |---|---|---|
-| 建表、索引、视图、种子、查询、过程、触发器、DAC 脚本 | `db/` | 01—05、07、08 已交付并通过 SQL 层核验；06 DAC、09 备份恢复仍待实现 |
+| 建表、索引、视图、种子、查询、过程、触发器、DAC、备份恢复脚本 | `db/` | 01—09 已交付：01—05/07/08 通过 SQL 层核验；06 DCL 与 09 SQL 备份恢复实验已实测 |
 | 种子 CSV 与导入接口 | `data/`、`backend/` | 全量 CLI 和管理员目录 CSV 上传已实测 |
-| SQL 备份恢复与客户端备份恢复脚本 | `scripts/` | 待实现 |
+| SQL 备份恢复与客户端备份恢复脚本 | `scripts/` | 已实现并实测：OUTFILE/LOAD DATA、mysqldump/mysql、mysqlimport、隔离库、删除后恢复、定时任务 |
 | 并发、乐观锁、隔离级别实验 | `scripts/`、`db/04` | 双连接实验已实测，证据归入 `evidence/phase3/` |
-| 需求、ER、数据字典、报告 | `docs/` | 需求/ER/数据字典已有设计稿，报告待写 |
-| 应用系统 | `backend/`、`frontend/` | 后端主流程和 C 的 Vue 3 前端已联调；S3/S6、AI、验收中心、并发演示可用；D 的 DAC/备份恢复仍待 |
-| 第 1—4 棒交棒记录 | `docs/handoff-1.md`—`handoff-4.md` | 第 1、2、3 棒已填写；第 4 棒待 D |
-| 四套验收证据与演示材料 | `docs/`、`ppt/` | 数据库和后端证据已归档；C 页面走查、截图和说明在 `evidence/phase4/` 与 `assets/`；D 的备份、DAC、报告、PPT 待补 |
-| 答辩 PPT | `ppt/` | 待制作 |
+| 需求、ER、数据字典、报告 | `docs/` | 需求/ER/数据字典已有设计稿；最终报告见 `report.md` |
+| 应用系统 | `backend/`、`frontend/` | 后端主流程、Vue 3 前端、S3/S6、AI mock、验收中心、并发演示可用；D 的管理员备份/恢复按钮已接通真实接口 |
+| 第 1—4 棒交棒记录 | `docs/handoff-1.md`—`handoff-4.md` | 四棒均已填写，D 记录见 `handoff-4.md` |
+| 验收证据与演示材料 | `docs/`、`ppt/` | A/B/C 原始证据、D 的 phase5 DCL/备份/恢复/UI 证据、报告与答辩 PPT 已归档 |
+| 答辩 PPT | `ppt/` | 已制作中文答辩 PPT（15 分钟口径） |
 | 后端/前端环境变量示例，无真实密钥 | `backend/.env.example`、`frontend/.env.example` | 已建立 |
-| 本地/共享/最终演示环境 | 见 `environment.md` | 本地环境已实际预检通过；共享/最终演示环境待配置 |
+| 本地/共享/最终演示环境 | 见 `environment.md` | 本机最终演示环境已实测（MySQL→FastAPI→Vite 浏览器、备份界面）；其他成员/共享环境按文档配置 |
 
 ## 5. 证据归档规范
 
@@ -133,12 +143,14 @@
 
 ## 6. 最后复核
 
-- [ ] S1—S21 全部有证据且报告中有对应说明。
+- [x] S1—S21 全部有证据且报告中有对应说明（D 已于 2026-12-26 汇总复核）。
 - [ ] 四个成员都能说明自己的验收点和复核点。
-- [ ] `docs/handoff-1.md`—`handoff-4.md` 已填写并通过下一棒复跑验证。
-- [ ] 现场演示环境有离线数据库备份、录屏和关键查询截图。
+- [x] `docs/handoff-1.md`—`handoff-4.md` 已填写并通过下一棒复跑验证。
+- [ ] 现场演示环境有离线数据库备份、录屏和关键查询截图（离线备份文件、截图已具备；课程未要求提交录屏，答辩前可按需补录）。
 - [ ] 四个人的本地 MySQL 都能用同一套 `db/` 脚本重建 `bookcycle`。
-- [ ] 仓库只有 `.env.example`，没有真实 `.env`、`backend/.env`、`frontend/.env.local` 或 AI key。
+- [x] Git 跟踪清单只有 `.env.example`，没有真实 `.env`、`backend/.env`、`frontend/.env.local` 或 AI key（本机被忽略的 `.env` 仅用于运行）。
 - [ ] 共享库或最终演示机已验证 mock 与 real 两种 AI 模式（至少 mock 可兜底）。
-- [ ] 报告中的分工与 [division.md](division.md) 和 [project_order.md](project_order.md) 一致。
-- [ ] 所有链接、截图和脚本路径在最终提交前已检查。
+- [x] 报告中的分工与 [division.md](division.md) 和 [project_order.md](project_order.md) 一致。
+- [x] 所有链接、截图和脚本路径在最终提交前已检查。
+
+> 未勾选项为需小组现场确认或本次明确记录的非阻塞限制：成员姓名/答辩排练由小组补充；其他三台机器的本地重建、录屏与真实 AI provider 成功调用不在本机 D 交付证据内。见 [handoff-4.md](handoff-4.md) 第“关键约束、遗留与交接说明”节。
