@@ -1,0 +1,59 @@
+﻿S1/S4-S16 database object inventory
+Executed: 2026-12-26 on local bookcycle
+
++------------+--------------+
+| TABLE_TYPE | object_count |
++------------+--------------+
+| BASE TABLE |           16 |
+| VIEW       |            4 |
++------------+--------------+
++-------------------+--------+
+| TABLE_NAME        | ENGINE |
++-------------------+--------+
+| ai_advice         | InnoDB |
+| backup_record     | InnoDB |
+| book              | InnoDB |
+| category          | InnoDB |
+| course            | InnoDB |
+| favorite          | InnoDB |
+| hot_keyword_cache | MEMORY |
+| listing           | InnoDB |
+| listing_photo     | InnoDB |
+| operation_audit   | InnoDB |
+| order_event       | InnoDB |
+| review            | InnoDB |
+| student_user      | InnoDB |
+| sys_role          | InnoDB |
+| trade_order       | InnoDB |
+| user_role         | InnoDB |
++-------------------+--------+
++-------------+-------------------+------------------+--------------------------------------------------------------------------------------------------------------------+
+| TABLE_NAME  | COLUMN_NAME       | EXTRA            | GENERATION_EXPRESSION                                                                                              |
++-------------+-------------------+------------------+--------------------------------------------------------------------------------------------------------------------+
+| trade_order | active_listing_id | STORED GENERATED | (case when (`status` in (_utf8mb4\'RESERVED\',_utf8mb4\'CONFIRMED\',_utf8mb4\'COMPLETED\')) then `listing_id` end) |
++-------------+-------------------+------------------+--------------------------------------------------------------------------------------------------------------------+
++-------------------+
+| check_constraints |
++-------------------+
+|                 5 |
++-------------------+
++--------------+
+| foreign_keys |
++--------------+
+|           20 |
++--------------+
++--------------+------------------------+
+| ROUTINE_TYPE | ROUTINE_NAME           |
++--------------+------------------------+
+| PROCEDURE    | sp_change_order_status |
+| PROCEDURE    | sp_claim_listing       |
+| PROCEDURE    | sp_expire_reservations |
++--------------+------------------------+
++------------------------------+---------------+--------------------+--------------------+
+| TRIGGER_NAME                 | ACTION_TIMING | EVENT_MANIPULATION | EVENT_OBJECT_TABLE |
++------------------------------+---------------+--------------------+--------------------+
+| trg_listing_price_audit      | BEFORE        | UPDATE             | listing            |
+| trg_order_event_after_insert | AFTER         | INSERT             | trade_order        |
+| trg_order_event_after_update | AFTER         | UPDATE             | trade_order        |
+| trg_review_before_insert     | BEFORE        | INSERT             | review             |
++------------------------------+---------------+--------------------+--------------------+

@@ -1,6 +1,6 @@
 # 演示数据（CSV）
 
-> 状态：阶段一已生成并校验；另有 `demo_manifest.json` 记录计数和 SHA-256。
+> 状态：阶段一已生成并校验；阶段二已通过 `scripts/import_csv.py` 导入本机 `bookcycle` 并完成 S2 计数核对。另有 `demo_manifest.json` 记录计数和 SHA-256。
 > 分工：阶段一准备由 D 生成种子 CSV，阶段二由 A 负责导入、验收 S2。
 > 环境约定见 [environment.md](../docs/environment.md)，预检记录见 [docs/preflight.md](../docs/preflight.md)。
 
@@ -54,7 +54,7 @@ python scripts/generate_demo_data.py --output-dir data --env-file backend/.env
 | `user_roles.csv` | 243 | 所有人有 STUDENT；用户 1、2 还有 ADMIN；用户 3 还有 AUDITOR |
 | `books.csv` | 320 | 合成书目，每个分类和课程都有覆盖 |
 | `listings.csv` | 900 | 覆盖 3 个校区、5 种成色与 5 种状态 |
-| `listing_photos.csv` | 512 | 合成图片地址（不包含真实图片文件） |
+| `listing_photos.csv` | 525 | 合成图片地址（不包含真实图片文件） |
 | `favorites.csv` | 1100 | 用户收藏关系 |
 | `orders.csv` | 725 | 订单覆盖 5 种状态；不包含生成列 `active_listing_id` |
 | `reviews.csv` | 240 | 只评价 COMPLETED 订单，评价人是买家、被评价人是卖家 |
@@ -103,6 +103,6 @@ CSV 使用 UTF-8 编码、英文逗号分隔、首行字段名、Python CSV 标�
 - [x] 数据生成脚本（D）
 - [x] CSV 样例与完整数据（D）
 - [x] `demo_manifest.json` 与生成验证记录（D）
-- [ ] 种子 SQL 与导入脚本（A，阶段二）
-- [ ] 导入脚本和数据校验报告（A 导入，D 检查证据）
-- [ ] 与 `LOAD DATA` 脚本对齐
+- [x] 种子 SQL 与导入脚本（A，阶段二）
+- [x] 导入脚本和数据校验报告（A 导入，D 检查证据）
+- [x] 与 `LOAD DATA` 脚本对齐

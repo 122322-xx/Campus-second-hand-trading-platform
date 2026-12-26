@@ -1,0 +1,26 @@
+S13 CHECK constraint rejection tests and auxiliary transaction rollback
+Executed: 2026-12-26 on local bookcycle
+Each rejected statement is expected to return non-zero; no row is changed.
+
+--- chk_listing_sale_price --- SQL: UPDATE listing SET sale_price = original_price + 1.00 WHERE listing_id = 26;
+ERROR 3819 (HY000) at line 2: Check constraint 'chk_listing_sale_price' is violated.
+expected_rejection_exit=1
+--- chk_order_parties --- SQL: UPDATE trade_order SET buyer_id = seller_id WHERE order_id = 1;
+ERROR 3819 (HY000) at line 2: Check constraint 'chk_order_parties' is violated.
+expected_rejection_exit=1
+--- chk_review_rating --- SQL: UPDATE review SET rating = 6 WHERE review_id = 1;
+ERROR 3819 (HY000) at line 2: Check constraint 'chk_review_rating' is violated.
+expected_rejection_exit=1
+--- Auxiliary transaction rollback of listing price change ---
+SQL: START TRANSACTION; UPDATE listing SET sale_price=ROUND(sale_price-1.00,2), version=version+1 WHERE listing_id=26; SELECT price inside transaction; ROLLBACK; SELECT price after rollback;
++--------------------------+----------------------------+
+| price_inside_transaction | version_inside_transaction |
++--------------------------+----------------------------+
+|                    10.03 |                          5 |
++--------------------------+----------------------------+
++----------------------+------------------------+
+| price_after_rollback | version_after_rollback |
++----------------------+------------------------+
+|                11.03 |                      4 |
++----------------------+------------------------+
+mysql_exit=0

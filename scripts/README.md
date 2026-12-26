@@ -1,6 +1,6 @@
 # 运维与实验脚本
 
-> 状态：阶段一已实现环境预检与初始数据生成脚本；其余脚本待后续棒次实现。脚本应能在 Windows 和 Linux 上按说明运行，并在 README 中写清前置条件和验收输出。
+> 状态：阶段一已实现环境预检与初始数据生成脚本；阶段二已实现 CSV 导入脚本。其余备份、并发和权限脚本待后续棒次实现。脚本应能在 Windows 和 Linux 上按说明运行，并在 README 中写清前置条件和验收输出。
 > 数据库名统一为 `bookcycle`；后端本地配置为 `backend/.env`，不提交真实值。实验环境约定见 [environment.md](../docs/environment.md)。
 
 ## 计划脚本
@@ -66,11 +66,22 @@ python scripts/generate_demo_data.py
 - 固定种子 `20261226`，生成 10 个 CSV 和 `data/demo_manifest.json`；不连接 MySQL，不包含真实学生信息。
 - 同一密钥和种子下重复生成的 CSV SHA-256 一致；字段验证和复现记录见 [docs/preflight.md](../docs/preflight.md)。
 
+### CSV 校验与导入（阶段二）
+
+```powershell
+python scripts/import_csv.py --login-path local
+```
+
+- 先校验 10 个 CSV 的表头、行数、唯一键、订单/挂牌状态对应关系和评价约束，再通过 `LOAD DATA LOCAL` 执行 `db/07_seed.sql`。
+- 使用已配置的 MySQL login path，不保存数据库密码；导入前需已经执行 `db/01`—`db/05`。
+- 脚本会临时开启服务端 `local_infile`，完成后恢复原值；本机为 OFF。
+- 输入/输出计数、日志和失败的测试场景见 [docs/verification.md](../docs/verification.md) 和 [docs/evidence/phase2/](../docs/evidence/phase2/)。
+
 ## 当前状态
 
 - [x] 环境预检脚本（D，阶段一）
 - [x] 数据生成脚本（D，阶段一）
-- [ ] CSV 导入脚本（A）
+- [x] CSV 导入脚本（A，阶段二）
 - [ ] 初始化脚本（A）
 - [ ] 客户端备份与恢复脚本（D）
 - [ ] 表级备份与恢复脚本（D）
