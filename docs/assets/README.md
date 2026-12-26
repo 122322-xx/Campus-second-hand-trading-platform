@@ -16,8 +16,10 @@
 | `order-detail-pending.png` | 买家预约成功后的订单详情（待卖家确认） | 同上 |
 | `admin-overview.png` | 验收中心总览与 S1—S21 入口页 | 同上 |
 | `admin-concurrency.png` | S21 双买家并发预约结果与清理入口 | 同上 |
+| `admin-backup.png` | D 的备份与恢复页：整库/SQL 导出/恢复按钮、最近备份、SHA-256、恢复演练记录 | 2026-12-26 D 在真实 FastAPI+Vite 上点击 SQL 导出与恢复演练后走查，见 [phase5/ui_verification.md](../evidence/phase5/ui_verification.md) |
+| `admin-backup-top.png` | 由 `admin-backup.png` 顶部裁切的 PPT 版式图（保留验收中心标题、按钮、最近备份与记录区） | Pillow 裁切 `(0,0,1249,1010)`，仅用于答辩 PPT 第 14 页；原始完整截图不受影响 |
 
-界面证据来自真实本地前后端，不计入 21 项验收点的完整证据；对应走查结果见 [phase4/ui-verification.md](../evidence/phase4/ui-verification.md)。个别截图顶部带有自动化浏览工具的浮层（“DeepSeek …”），它不是应用界面的一部分。截图中的学号均为仓库与种子数据公开的合成演示账号，不含真实个人信息；演示账号、生成的订单和截图中的计数说明统一写在该走查记录里。
+界面证据来自真实本地前后端，不计入 21 项验收点的完整证据；对应走查结果见 [phase4/ui-verification.md](../evidence/phase4/ui-verification.md) 与 [phase5/ui_verification.md](../evidence/phase5/ui_verification.md)。C 的部分截图顶部带有自动化浏览工具的浮层（“DeepSeek …”），它不是应用界面的一部分；D 的 `admin-backup.png` 为清理浮层后重拍。截图中的学号均为仓库与种子数据公开的合成演示账号，不含真实个人信息；演示账号、生成的订单、备份与计数说明统一写在走查记录里。
 
 修改 `er.md` 的 Mermaid 源码后，应重新导出这两个文件，避免图文不一致。
 

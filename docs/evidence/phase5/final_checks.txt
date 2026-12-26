@@ -1,0 +1,132 @@
+# D 最终复跑摘要
+# 时间: 2026-12-26 19:23:00
+# 分支: feat/final-delivery-D
+# 数据库: MySQL 8.0.35 bookcycle；测试与夹具会清理自建数据
+
+## pip check
+No broken requirements found.
+exit=0
+
+## pytest backend/tests -q
+..........                                                               [100%]
+10 passed in 15.67s
+exit=0
+
+## npm run build
+
+> bookcycle-frontend@1.0.0 build
+> vite build
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2287 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                 0.72 kB │ gzip:   0.47 kB
+dist/assets/PageHeader-Bx-R7Tqo.css             0.70 kB │ gzip:   0.34 kB
+dist/assets/EmptyState-CIAVXSEv.css             0.74 kB │ gzip:   0.40 kB
+dist/assets/RegisterView-CERIGlJN.css           0.82 kB │ gzip:   0.40 kB
+dist/assets/StatusPill-jmL16vI8.css             0.91 kB │ gzip:   0.40 kB
+dist/assets/LoginView-YfWGbS_7.css              1.64 kB │ gzip:   0.61 kB
+dist/assets/NotFoundView-tow4aoeU.css           2.03 kB │ gzip:   0.79 kB
+dist/assets/FavoritesView-BILM5RCt.css          2.09 kB │ gzip:   0.79 kB
+dist/assets/BookCover-xwI4GVct.css              2.91 kB │ gzip:   0.95 kB
+dist/assets/ListingCard-DN38pb2n.css            3.11 kB │ gzip:   0.98 kB
+dist/assets/ProfileView-VbAwKNMF.css            3.58 kB │ gzip:   1.13 kB
+dist/assets/AuthShell-DqAtJToI.css              4.21 kB │ gzip:   1.33 kB
+dist/assets/OrdersView-KRqp5O2H.css             4.62 kB │ gzip:   1.28 kB
+dist/assets/MyListingsView-KowHfNYG.css         4.62 kB │ gzip:   1.29 kB
+dist/assets/PublishView-CyX8tTby.css            7.44 kB │ gzip:   1.80 kB
+dist/assets/ListingDetailView-BbTHt_0x.css      7.50 kB │ gzip:   1.99 kB
+dist/assets/OrderDetailView-CIpHYVIq.css        7.98 kB │ gzip:   1.80 kB
+dist/assets/InsightsView-JruBET6l.css           9.31 kB │ gzip:   2.23 kB
+dist/assets/AiPricingView-D__wsTKY.css          9.33 kB │ gzip:   2.30 kB
+dist/assets/HomeView-5fU8wk5j.css              11.08 kB │ gzip:   2.71 kB
+dist/assets/AdminView-EVM0sbmC.css             41.49 kB │ gzip:   6.67 kB
+dist/assets/index-Bab_q843.css                377.90 kB │ gzip:  51.79 kB
+dist/assets/StatusPill-vRO2JSSZ.js              0.41 kB │ gzip:   0.31 kB
+dist/assets/PageHeader-C3peworM.js              0.70 kB │ gzip:   0.40 kB
+dist/assets/EmptyState-BkpHAthZ.js              0.73 kB │ gzip:   0.48 kB
+dist/assets/BookCover-DG_BXYme.js               1.29 kB │ gzip:   0.71 kB
+dist/assets/NotFoundView-DPxpn5NE.js            1.33 kB │ gzip:   0.80 kB
+dist/assets/ListingCard-CB90ee2n.js             2.02 kB │ gzip:   0.99 kB
+dist/assets/AuthShell-jEeZUmrj.js               2.47 kB │ gzip:   1.13 kB
+dist/assets/FavoritesView-CoVUU_It.js           3.14 kB │ gzip:   1.69 kB
+dist/assets/LoginView-BEHKUlVw.js               3.45 kB │ gzip:   1.83 kB
+dist/assets/RegisterView-C_7QxcMo.js            4.41 kB │ gzip:   1.93 kB
+dist/assets/ProfileView-DFCyzk3O.js             5.35 kB │ gzip:   2.63 kB
+dist/assets/OrdersView-D6yzJFRg.js              5.98 kB │ gzip:   2.81 kB
+dist/assets/MyListingsView-DAYhTGzK.js          8.47 kB │ gzip:   3.65 kB
+dist/assets/ListingDetailView-BVOg4K4H.js       8.61 kB │ gzip:   3.71 kB
+dist/assets/AiPricingView-DabrhOwx.js          10.18 kB │ gzip:   4.36 kB
+dist/assets/OrderDetailView-CG26sjP4.js        10.71 kB │ gzip:   4.34 kB
+dist/assets/PublishView-B9dTdtW2.js            11.25 kB │ gzip:   4.57 kB
+dist/assets/HomeView-CWPf1_0S.js               14.34 kB │ gzip:   5.33 kB
+dist/assets/AdminView-B8J1-2hW.js              62.14 kB │ gzip:  20.91 kB
+dist/assets/InsightsView-H92JjM_j.js        1,039.37 kB │ gzip: 339.67 kB
+dist/assets/index-DLD3q-OQ.js               1,251.21 kB │ gzip: 397.46 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 697ms
+exit=0
+
+## scripts\concurrency_claim.py
+Different buyers listing=922
+A connection=1223 elapsed_ms=231 HTTP=409 {'code': 'LISTING_NOT_AVAILABLE'}
+B connection=1222 elapsed_ms=231 HTTP=200 {'order_id': 743, 'replayed': False, 'version': 0}
+Committed state: {'status': 'RESERVED', 'orders': 1, 'events': 1}
+Same-key retry listing=923
+A connection=1227 elapsed_ms=226 HTTP=200 {'order_id': 744, 'replayed': True, 'version': 0}
+B connection=1228 elapsed_ms=225 HTTP=200 {'order_id': 744, 'replayed': False, 'version': 0}
+Committed state: {'status': 'RESERVED', 'orders': 1, 'events': 1}
+PASS: concurrent claims and idempotency
+exit=0
+
+## scripts\optimistic_lock_demo.py
+listing=924, versions read=[0, 0]
+A connection=1239 elapsed_ms=226 HTTP=409 {'code': 'VERSION_CONFLICT'}
+B connection=1238 elapsed_ms=225 HTTP=200 {'version': 1}
+Committed: {'version': 1, 'sale_price': Decimal('29.50')} audit: [{'user_id': 4, 'detail_json': '{"new_price": 29.50, "old_price": 32.50}'}]
+PASS: optimistic locking and price audit
+exit=0
+
+## scripts\isolation_demo.py
+T10 conn=1245 START TRANSACTION  => 0
+T10 conn=1245 SELECT @@transaction_isolation  => READ-UNCOMMITTED
+T9 conn=1244 UPDATE listing SET version=%s WHERE listing_id=%s (99, 925) => 1
+T10 conn=1245 SELECT version FROM listing WHERE listing_id=%s (925,) => 99
+T9 conn=1244 ROLLBACK  => 0
+T10 conn=1245 SELECT version FROM listing WHERE listing_id=%s (925,) => 2
+T10 conn=1245 COMMIT  => 0
+Control saw uncommitted 99 followed by 2 after rollback.
+PASS: four READ COMMITTED experiments and READ UNCOMMITTED control
+exit=0
+
+## Q9 integrity and current counts (invalid flags=0; temp databases listed only if any)
++-------------------------+------------+
+| check_name              | violations |
++-------------------------+------------+
+| active_order_conflict   |          0 |
+| listing_status_mismatch |          0 |
+| review_order_mismatch   |          0 |
++-------------------------+------------+
++-----------------+-----+
+| item            | n   |
++-----------------+-----+
+| listing         | 900 |
+| trade_order     | 725 |
+| order_event     | 725 |
+| student_user    | 240 |
+| book            | 320 |
+| review          | 240 |
+| backup_record   |   6 |
+| operation_audit |   7 |
++-----------------+-----+
+exit=0
+
+## Windows scheduled task
+TaskName=BookCycle-Daily-Backup; State=Ready; LastRunTime=12/26/2026 19:02:00; LastTaskResult=0; NextRunTime=12/26/2026 23:30:00

@@ -1,0 +1,17 @@
+﻿# D / S18 Windows 任务计划程序 每日备份任务
+# 时间: 2026-12-26 19:05:46
+# 注册命令: pwsh -NoProfile -File scripts/register_backup_task.ps1
+# 立即运行命令: Start-ScheduledTask -TaskName 'BookCycle-Daily-Backup'
+# 任务名: BookCycle-Daily-Backup
+# 状态: Ready
+# 下次运行: 12/26/2026 23:30:00
+# 上次运行: 12/26/2026 19:02:00
+# LastTaskResult: 0（0=成功）
+# 任务动作: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "D:\git\数据库实验\大作业\Campus-second-hand-trading-platform\scripts\backup_db.ps1" -LoginPath local -OperatorId 1
+# 对应 backup_record（由任务运行 backup_db.ps1 生成）:
+
++-----------+--------------------------------------+-------------+---------+-------------+------------------------------------------------------------------+---------------------+---------------------+
+| backup_id | file_name                            | backup_mode | status  | operator_id | checksum_sha256                                                  | started_at          | finished_at         |
++-----------+--------------------------------------+-------------+---------+-------------+------------------------------------------------------------------+---------------------+---------------------+
+|         7 | bookcycle_20261226_190201_cb81c3.sql | MYSQLDUMP   | SUCCESS |           1 | d44712a80848d98021ebb24235f25db5ae8cba2c90e4d771101aa9ab547dd0dd | 2026-12-26 19:02:01 | 2026-12-26 19:02:02 |
++-----------+--------------------------------------+-------------+---------+-------------+------------------------------------------------------------------+---------------------+---------------------+

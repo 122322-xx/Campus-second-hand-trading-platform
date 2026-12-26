@@ -13,7 +13,7 @@
 - 我的订单、订单详情、确认 / 完成 / 取消、评价和完整订单事件时间线。
 - **S3 / S6 数据洞察页**：`v_course_price_stats` 课程成果均值、分类分布、近 24 个月订单与成交额、分页明细、`ROW_NUMBER()` 每门课最低三条；全部从真实 API 读取。
 - **AI 估价页**：选择挂牌、展示建议区间、置信度、理由、样本依据、模型和留痕编号。
-- **验收中心**：S1—S21 导航、数据库对象、索引筛选、订单事件与审计、CSV 导入、S21 并发演示、备份记录占位。
+- **验收中心**：S1—S21 导航、数据库对象、索引筛选、订单事件与审计、CSV 导入、S21 并发演示、备份记录与真实备份/恢复按钮（D 接入）。
 - 中文 UI、响应式布局、真实后端错误提示；不提供任意 SQL 输入，不把数据库异常堆栈直接显示给用户。
 
 ## 技术栈
@@ -91,7 +91,7 @@ npm.cmd run build
 - 验收中心的 S1—S21 卡片会跳转到对应 tab；由 A/B/D 负责、当前页只提供证据说明的验收点会弹出说明。
 - 索引页明确区分 BTREE / HASH，并可按唯一、复合、HASH、book 表筛选；不把 InnoDB 索引宣称为真正的 HASH。
 - 触发器清单可能为空，原因是应用账号没有触发器元数据权限；页面已提示，并让用户改看真实的订单事件与审计留痕。
-- S17—S19 的备份按钮目前是禁用占位，备份记录来自 `backup_record`；等 D 提供并验证 `/api/admin/backup` 后再打开。
+- D 已接通备份页：`整库备份`（MYSQLDUMP）、`表级 SQL 导出`（SQL_EXPORT）与`恢复最近成功备份` 调用真实 `/api/admin/backup` 和 `/api/admin/backup/restore`，展示 `backup_record`、SHA-256 与 `RESTORE_DRILL` 审计；只读账号按钮禁用。证据见 [admin-backup.png](../docs/assets/admin-backup.png) 与 [phase5/ui_verification.md](../docs/evidence/phase5/ui_verification.md)。
 - 界面截图见 [docs/assets](../docs/assets/)；手工走查与复现步骤见 [docs/handoff-3.md](../docs/handoff-3.md) 和 [docs/evidence/phase4](../docs/evidence/phase4/)。
 
 ## 验证
@@ -104,11 +104,11 @@ cd ..
 .\backend\.venv\Scripts\python.exe -m pytest backend\tests -q
 ```
 
-本次 C 自测结果：`npm run build` 通过；后端 `9 passed`（包含新增的 AI mock 与 provider 回退测试）。浏览器走查已覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。当前没有自动浏览器 E2E 测试，走查步骤与证据在交接文档中。
+C 阶段自测结果：`npm run build` 通过；后端 `9 passed`（包含新增的 AI mock 与 provider 回退测试）。浏览器走查已覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。D 最终复跑：`npm run build` 通过、后端 `10 passed`；备份与恢复页三个按钮已解除占位并接入真实接口，浏览器实测 SQL 导出成功、恢复演练核对 1 表/900 行并刷新写入审计，截图见 [admin-backup.png](../docs/assets/admin-backup.png)，走查见 [phase5/ui_verification.md](../docs/evidence/phase5/ui_verification.md)。当前没有自动浏览器 E2E 测试。
 
 ## 已知限制
 
-- 备份触发与恢复演练仍由 D 负责；前端不会假造备份成功状态。
+- D 已接入备份触发与恢复演练，前端只展示真实接口返回的 `backup_record`/`operation_audit` 与错误状态，不会假造成功。
 - 图片字段接收 HTTP(S) 地址，不含二进制文件上传与对象存储。
 - AI real 模式未在本机用真实 key 完成联调；mock 与“provider 不可达时的规则回退”已通过测试，必须用真实环境补一次 real 成功证据。
 - 应用账号枚举不到触发器时，验收中心只能显示空列表并引导查看事件/审计。

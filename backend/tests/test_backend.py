@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from demo_support import DEMO_PASSWORD, api_server, fixtures, login, publish, transaction
+from app.config import backup_options
 from app.security import read_phone
 
 
@@ -309,3 +310,66 @@ def test_ai_price_advice_mock_and_provider_fallback(api, users, monkeypatch):
         finally:
             with transaction() as db:
                 db.execute("DELETE FROM ai_advice WHERE listing_id=%s", (lid,))
+
+
+def test_admin_backup_and_restore_drills(api, users):
+    """D: real local scripts write backup_record/audit; both restore paths verify hashes."""
+    admin, student = users[1], users[4]
+    check(api.post("admin/backup", headers=student, json={"mode": "MYSQLDUMP"}), 403, "FORBIDDEN")
+    check(api.post("admin/backup/restore", headers=student, json={}), 403, "FORBIDDEN")
+    check(api.post("admin/backup", headers=admin, json={"mode": "UNKNOWN"}), 422, "VALIDATION_ERROR")
+    check(api.post("admin/backup/restore", headers=admin, json={"backup_id": 999999999}), 404, "NOT_FOUND")
+
+    backup_ids, audit_ids, files = [], [], []
+    cfg = backup_options()
+    try:
+        dump = check(api.post("admin/backup", headers=admin, json={"mode": "MYSQLDUMP"}))
+        backup_ids.append(dump["backup_id"])
+        files.append(Path(cfg["backup_dir"]) / dump["file_name"])
+        assert dump["status"] == "SUCCESS" and dump["backup_mode"] == "MYSQLDUMP"
+        assert len(dump["checksum_sha256"]) == 64 and dump["size_bytes"] > 0
+
+        exported = check(api.post("admin/backup", headers=admin, json={"mode": "SQL_EXPORT"}))
+        backup_ids.append(exported["backup_id"])
+        assert exported["status"] == "SUCCESS" and exported["backup_mode"] == "SQL_EXPORT"
+        assert exported["source_rows"] == 900 and len(exported["checksum_sha256"]) == 64
+        with transaction() as db:
+            secure_dir = cfg["secure_dir"] or db.one("SELECT @@secure_file_priv AS path")["path"]
+        files.append(Path(secure_dir) / "bookcycle_backup" / exported["file_name"])
+
+        restored_db = check(api.post("admin/backup/restore", headers=admin,
+                                     json={"backup_id": dump["backup_id"]}))
+        audit_ids.append(restored_db["audit_id"])
+        assert restored_db["ok"] is True and restored_db["backup_mode"] == "MYSQLDUMP"
+        assert restored_db["tables_compared"] == 15 and restored_db["rows_compared"] > 5000
+        assert restored_db["checksums_match"] and restored_db["row_counts_match"]
+        assert restored_db["views_compared"] == 4 and restored_db["routines_compared"] == 3
+        assert restored_db["triggers_compared"] == 4
+
+        restored_sql = check(api.post("admin/backup/restore", headers=admin, json={}))
+        audit_ids.append(restored_sql["audit_id"])
+        assert restored_sql["ok"] is True and restored_sql["backup_mode"] == "SQL_EXPORT"
+        assert restored_sql["table_name"] == "listing" and restored_sql["rows_compared"] == 900
+        assert restored_sql["checksums_match"] is True and restored_sql["row_counts_match"] is True
+        assert restored_sql["source_checksum"] == restored_sql["shadow_checksum"]
+
+        acceptance = check(api.get("admin/acceptance", headers=admin))
+        records = {row["backup_id"]: row for row in acceptance["backup_records"]}
+        assert records[dump["backup_id"]]["status"] == "SUCCESS"
+        assert records[exported["backup_id"]]["status"] == "SUCCESS"
+        assert records[exported["backup_id"]]["checksum_sha256"] == exported["checksum_sha256"]
+        checks = {row["audit_id"]: row for row in acceptance["restore_checks"]}
+        assert checks[restored_db["audit_id"]]["detail"]["backup_mode"] == "MYSQLDUMP"
+        assert checks[restored_sql["audit_id"]]["detail"]["table_name"] == "listing"
+    finally:
+        if backup_ids:
+            marks = ",".join(["%s"] * len(backup_ids))
+            with transaction() as db:
+                db.execute(f"""DELETE FROM operation_audit
+                               WHERE action='RESTORE_DRILL' AND object_id IN ({marks})""", tuple(backup_ids))
+                db.execute(f"DELETE FROM backup_record WHERE backup_id IN ({marks})", tuple(backup_ids))
+        for path in files:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass

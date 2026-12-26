@@ -5,7 +5,7 @@
 
 ## 当前状态
 
-A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。C 的验证、demo 步骤和已知问题见 [第 3 棒交接](docs/handoff-3.md)；启动前端请看 [frontend/README.md](frontend/README.md)。
+A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调；第 4 棒 D 已补齐正式 DCL、SQL/客户端备份恢复、Windows 定时任务、管理员备份按钮、测试证据、报告与答辩 PPT。最终交接见 [handoff-4](docs/handoff-4.md)、[报告](docs/report.md)；启动前端请看 [frontend/README.md](frontend/README.md)。
 
 - [x] 仓库目录结构
 - [x] 需求规格说明
@@ -22,10 +22,10 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。
 - [x] B 的认证、挂牌、订单、评价、手机号保护、管理员导入、统计和并发实验已通过本机测试
 - [x] 第 3 棒 C：Vue 3 前端主流程、S3/S6 查询与统计页、AI 估价页、验收中心、并发演示和 CSV 导入
 - [x] AI 估价的 `/api/ai/price-advice` 接口已补齐（mock/real、规则回退、`ai_advice` 留痕）
-- [ ] 第 4 棒 D：DCL、备份恢复、测试证据、报告与 PPT
-- [ ] 报告、PPT 与答辩材料
+- [x] 第 4 棒 D：DCL、SQL/客户端备份恢复、定时任务、测试证据、报告与 PPT
+- [x] 报告、PPT 与答辩材料
 
-> S2、S15、S16、S21 的后端证据见 [阶段三输出](docs/evidence/phase3/)；C 的页面证据、界面截图与走查记录见 [第 3 棒交接](docs/handoff-3.md) 和 [阶段四证据](docs/evidence/phase4/)。S17—S20 的正式权限、备份恢复、报告与 PPT 仍待 D。
+> S2、S15、S16、S21 的后端证据见 [阶段三输出](docs/evidence/phase3/)；C 的页面证据、界面截图与走查记录见 [第 3 棒交接](docs/handoff-3.md) 和 [阶段四证据](docs/evidence/phase4/)。S17—S20 的 DAC、SQL/客户端备份恢复、定时任务、管理员界面与最终材料见 [阶段五证据](docs/evidence/phase5/)、[D 交接](docs/handoff-4.md)。
 
 ## 四棒接力
 
@@ -82,11 +82,11 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。
 │   └── .env                 本机真实配置（不提交）
 ├── frontend/                Vue 3 + Vite 前端（已实现，npm run build 通过）
 │   └── .env.example         前端公开配置示例
-├── db/                      已实现 01—05、07、08；06 DCL、09 备份恢复待 D
+├── db/                      01—09：建表、索引、视图、过程、触发器、DCL、种子/查询、SQL 备份恢复
 ├── data/                    D 生成的 10 个 CSV、manifest 与数据说明；已导入验证
-├── scripts/                 环境预检、数据生成、CSV 导入、并发/事务实验；备份/权限脚本待 D
-├── docs/                    设计文档、验收对照、阶段一至四证据、handoff-1/2/3
-├── ppt/                     15 分钟答辩 PPT（待实现）
+├── scripts/                 环境预检、数据生成/导入、并发/事务实验、DCL、备份恢复、定时任务
+├── docs/                    设计文档、验收对照、阶段一至五证据、handoff-1/2/3/4、最终报告
+├── ppt/                     15 分钟中文答辩 PPT
 ├── .gitignore
 └── README.md
 ```
@@ -105,6 +105,9 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。
 | [S1—S21 验收对照](docs/acceptance.md) | 每个踩分点的计划证据、责任角色和当前状态 |
 | [第 2 棒交接](docs/handoff-2.md) | B 的后端、并发、测试账号和接口联调说明 |
 | [第 3 棒交接](docs/handoff-3.md) | C 的前端、AI 页面、验收中心、demo 步骤、截图位置与已知问题 |
+| [第 4 棒交接](docs/handoff-4.md) | D 的 DCL、SQL/客户端备份恢复、定时任务、接口/页面、自测结果、已知限制与最终检查 |
+| [最终报告](docs/report.md) | 背景、架构、数据库设计、数据准备、业务流程、DAC、备份恢复、测试与四人分工 |
+| [自主存取控制矩阵](docs/security_matrix.md) | 四个数据库账号、允许/拒绝、WITH GRANT OPTION 与 REVOKE 证据 |
 | [交棒记录模板](docs/handoff-template.md) | 每棒结束时填写启动方式、验证命令、已通过测试和遗留问题 |
 | [文档索引](docs/README.md) | 按阅读顺序整理全部设计文档 |
 
@@ -117,7 +120,7 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。
 | 前端 | Vue 3、Vite、Element Plus、Axios、ECharts |
 | 安全 | Argon2id、AES-256-GCM、HMAC-SHA256、RBAC |
 | AI | 兼容 OpenAI 的接口；`AI_MODE=mock/real`；密钥只通过后端环境变量配置 |
-| 数据与运维 | CSV 导入、`LOAD DATA`、`SELECT ... INTO OUTFILE`、`mysqldump`、MySQL Workbench |
+| 数据与运维 | CSV 导入、`LOAD DATA`、`SELECT ... INTO OUTFILE`、`mysqldump`、`mysql`、`mysqlimport`、MySQL Workbench 自带客户端、Windows 任务计划程序 |
 | 测试 | pytest、httpx；并发与异常实验使用双数据库连接脚本 |
 
 ## 数据库对象一览
@@ -150,6 +153,6 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。
 ## 下一步
 
 1. 向任课教师确认四人组是否允许，并确定答辩安排。
-2. C 的前端、S3/S6 页面、AI 估价、验收中心和并发演示已经接通真实接口；D 接手前先按 [handoff-3](docs/handoff-3.md) 复跑 `pytest` 与 `npm run build`。
-3. D 按 [四棒接力顺序表](docs/project_order.md) 完成正式 DCL、SQL/客户端备份恢复、定时任务、报告与 PPT；验收中心的备份按钮已保留入口，待 D 接入后端接口。
-4. 阶段一的临时库预检不等于 S17—S20 正式验收；D 继续按 [验收证据](docs/acceptance.md) 补齐证据。
+2. D 的代码、脚本、测试、证据、报告和 PPT 已完成并合并到本地 `main`；完整复跑命令与证据索引见 [handoff-4](docs/handoff-4.md)。
+3. 答辩现场使用 `AI_MODE=mock` 即可；若临时启用 `real`，需要现场网络和真实 provider key。演前按 [答辩 PPT 说明](ppt/README.md) 检查数据库、FastAPI、Vite 与离线备份。
+4. 课程演示之外的真实 AI 成功调用、Workbench GUI 演练和跨机重建仍属于明确记录的交付边界；详见 [report.md](docs/report.md) 第 11 节。
