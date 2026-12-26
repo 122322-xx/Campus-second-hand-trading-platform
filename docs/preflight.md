@@ -81,7 +81,7 @@ Summary: PASS=10 WARN=1 FAIL=0
 | `user_roles.csv` | 243 |
 | `books.csv` | 320 |
 | `listings.csv` | 900 |
-| `listing_photos.csv` | 512 |
+| `listing_photos.csv` | 525 |
 | `favorites.csv` | 1100 |
 | `orders.csv` | 725 |
 | `reviews.csv` | 240 |

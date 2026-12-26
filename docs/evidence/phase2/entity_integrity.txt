@@ -1,0 +1,24 @@
+﻿S13 entity integrity evidence (primary key, unique keys, CHECK constraints)
+Executed: 2026-12-26 on local bookcycle after S2 import
+Each statement below is expected to fail and leave the database unchanged.
+CHECK-constraint rejects are also recorded in constraints_transactions.txt.
+
+--- duplicate primary key: category_id=1 --- SQL: INSERT INTO category (category_id, category_name, description, sort_order) VALUES (1, '重复主键测试', NULL, 999);
+ERROR 1062 (23000) at line 2: Duplicate entry '1' for key 'category.PRIMARY'
+expected_rejection_exit=1
+--- duplicate unique student_no --- SQL: INSERT INTO student_user (student_no, nickname, password_hash, phone_cipher, phone_fingerprint, phone_tail, campus, status) VALUES ('2026000001', '重复学号测试', 'x', UNHEX('00'), SHA2('duplicate-student-no-probe',256), '9999', '东校区', 'ACTIVE');
+ERROR 1062 (23000) at line 2: Duplicate entry '2026000001' for key 'student_user.uq_user_student_no'
+expected_rejection_exit=1
+--- duplicate unique phone_fingerprint --- SQL: INSERT INTO student_user (student_no, nickname, password_hash, phone_cipher, phone_fingerprint, phone_tail, campus, status) SELECT 'TESTDUPFP001', '重复指纹测试', 'x', UNHEX('00'), phone_fingerprint, '8888', '东校区', 'ACTIVE' FROM student_user WHERE user_id=1;
+ERROR 1062 (23000) at line 2: Duplicate entry 'e61b58f02c06090daecb65ef28e5c89803583ac256e4c5cb0b28faf4ee21bcd7' for key 'student_user.uq_user_phone_fingerprint'
+expected_rejection_exit=1
+--- duplicate one-review-per-order unique index --- SQL: INSERT INTO review (order_id, reviewer_id, reviewee_id, rating, content) SELECT order_id, reviewer_id, reviewee_id, 5, 'duplicate review probe' FROM review ORDER BY review_id LIMIT 1;
+ERROR 1062 (23000) at line 2: Duplicate entry '1' for key 'review.uq_review_order'
+expected_rejection_exit=1
+CHECK constraints verified separately: chk_listing_sale_price, chk_order_parties, chk_review_rating.
+
++------------+----------+---------+----------+
+| categories | students | reviews | listings |
++------------+----------+---------+----------+
+|         10 |      240 |     240 |      900 |
++------------+----------+---------+----------+

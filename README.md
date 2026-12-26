@@ -5,7 +5,7 @@
 
 ## 当前状态
 
-本仓库目前完成了**项目骨架、设计文档，以及阶段一的初始数据与环境预检**。SQL 业务脚本尚未实现，阶段二由 A 继续数据库地基。
+本仓库目前完成了**项目骨架、设计文档、阶段一初始数据与环境预检，以及阶段二数据库地基**。数据库层（16 张表、4 个视图、索引、3 个存储过程、4 个触发器、CSV 导入与查询样例）已在本机 MySQL 8.0.35 上验证；FastAPI 后端、Vue 前端、DCL、正式备份恢复、报告和 PPT 仍待后续成员实现。
 
 - [x] 仓库目录结构
 - [x] 需求规格说明
@@ -18,13 +18,13 @@
 - [x] [交棒记录模板](docs/handoff-template.md)
 - [x] 后端/前端环境变量示例（`backend/.env.example`、`frontend/.env.example`）
 - [x] 阶段一：`scripts/check_env.ps1`、`scripts/generate_demo_data.py`、10 个种子 CSV、预检与验证证据（[预检记录](docs/preflight.md)）
-- [ ] 第 1 棒 A：建库、索引、视图、种子数据、基础查询
-- [ ] 第 2 棒 B：后端、存储过程、触发器、并发、AI 与加密
+- [x] 第 1 棒 A：建库、约束、索引、视图、种子数据、基础查询、交棒记录（[阶段二验证](docs/verification.md)、[handoff-1](docs/handoff-1.md)）
+- [ ] 第 2 棒 B：后端、存储过程与触发器接口接入、并发、AI 与加密（04/05 的 SQL 层已先行交付，B 仍需接口与独立验收）
 - [ ] 第 3 棒 C：前端主流程、查询/统计页、验收中心与演示
 - [ ] 第 4 棒 D：DCL、备份恢复、测试证据、报告与 PPT
 - [ ] 报告、PPT 与答辩材料
 
-> 所有 21 个踩分点目前均为**待实现、待验收**状态，详细证据位置见 [验收对照表](docs/acceptance.md)。
+> S1、S2、S4—S16 中的数据库层已完成本机验证并进入待验收/进行中状态；S3、S6 页面、S15/S16 接口接入、S21 完整并发、S17—S20 权限与备份恢复仍待后续棒次。未将 S17—S20 标记为已实现，详细状态见 [验收对照表](docs/acceptance.md)。
 
 ## 四棒接力
 
@@ -81,10 +81,10 @@
 │   └── .env                 本机真实配置（不提交）
 ├── frontend/                Vue 3 前端（待实现）
 │   └── .env.example         前端公开配置示例
-├── db/                      MySQL 脚本（待实现）
-├── data/                    CSV 演示数据（待实现）
-├── scripts/                 备份、恢复、并发与权限实验（待实现）
-├── docs/                    方案、顺序表、需求、ER、数据字典、分工、验收与交棒模板
+├── db/                      已实现 01—05、07、08；06 DCL、09 备份恢复待 D
+├── data/                    D 生成的 10 个 CSV、manifest 与数据说明；已导入验证
+├── scripts/                 环境预检、数据生成、CSV 导入；备份/并发/权限脚本待后续
+├── docs/                    设计文档、验收对照、预检/验证证据、handoff-1
 ├── ppt/                     15 分钟答辩 PPT（待实现）
 ├── .gitignore
 └── README.md
@@ -121,7 +121,7 @@
 
 - **13 张业务与权限表**：`student_user`、`sys_role`、`user_role`、`category`、`course`、`book`、`listing`、`listing_photo`、`favorite`、`trade_order`、`order_event`、`review`、`ai_advice`
 - **3 张支撑表**：`operation_audit`、`backup_record`、`hot_keyword_cache`
-- 计划包含 3 个核心视图和一组可验收的存储过程、触发器；具体设计见 [数据字典](docs/data_dictionary.md)。
+- 已实现 4 个视图（含供 AI 使用的只读样本视图）、3 个存储过程、4 个触发器；具体设计见 [数据字典](docs/data_dictionary.md) 与 [验证记录](docs/verification.md)。
 
 ## 四人分工
 
@@ -147,6 +147,6 @@
 ## 下一步
 
 1. 向任课教师确认四人组是否允许，并确定答辩安排。
-2. 按 [四棒接力顺序表](docs/project_order.md) 开始第 1 棒 A：需求、ER、数据字典、建表、约束、索引、视图、种子数据和基础查询。
-3. B、C、D 在 A 开工期间分别完成环境检查、后端空壳/AI 接口确认、页面线框以及种子 CSV 和备份预检。
-4. 每棒结束后使用 [交棒记录模板](docs/handoff-template.md) 生成证据，并逐项补齐 [验收证据](docs/acceptance.md)。
+2. B 从 [handoff-1](docs/handoff-1.md) 接手：先复跑 CSV 导入和查询核验，再实现 FastAPI 认证、管理员 CSV 上传接口、预约/状态 API、AI/加密和并发实验；使用 D 本地生成的演示 `PHONE_ENC_KEY`、`PHONE_HMAC_KEY` 联调，密钥不进入 Git。
+3. C 接入查询、统计、AI 与验收页面时复用 `db/03_views.sql` 的视图和 `db/08_queries.sql` 的 SQL，不写死样例数据。
+4. D 的正式 DCL、SQL/客户端备份、恢复演练、报告与 PPT 仍待 B/C 的接口和页面就绪后推进；阶段一的临时库预检不等于 S17—S20 正式验收。继续按 [四棒接力顺序表](docs/project_order.md) 与 [验收证据](docs/acceptance.md) 补齐证据。

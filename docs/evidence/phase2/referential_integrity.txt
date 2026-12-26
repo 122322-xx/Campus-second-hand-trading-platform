@@ -1,0 +1,51 @@
+﻿S14 referential integrity evidence
+Executed: 2026-12-26 on local bookcycle after S2 import
+Expected rejections use foreign-key errors; cascade probes run in transactions and roll back.
+
++-------------------+
+| foreign_key_count |
++-------------------+
+|                20 |
++-------------------+
++---------------+--------------------------+-----------------------+-------------+
+| TABLE_NAME    | CONSTRAINT_NAME          | REFERENCED_TABLE_NAME | DELETE_RULE |
++---------------+--------------------------+-----------------------+-------------+
+| favorite      | fk_favorite_listing      | listing               | CASCADE     |
+| favorite      | fk_favorite_user         | student_user          | CASCADE     |
+| listing_photo | fk_listing_photo_listing | listing               | CASCADE     |
+| user_role     | fk_user_role_role        | sys_role              | RESTRICT    |
+| user_role     | fk_user_role_user        | student_user          | CASCADE     |
++---------------+--------------------------+-----------------------+-------------+
+--- child insert with missing listing parent --- SQL: INSERT INTO listing_photo (listing_id, photo_url, sort_order) VALUES (999999, '/uploads/demo/missing-parent.jpg', 1);
+ERROR 1452 (23000) at line 2: Cannot add or update a child row: a foreign key constraint fails (`bookcycle`.`listing_photo`, CONSTRAINT `fk_listing_photo_listing` FOREIGN KEY (`listing_id`) REFERENCES `listing` (`listing_id`) ON DELETE CASCADE ON UPDATE RESTRICT)
+expected_rejection_exit=1
+--- delete referenced category parent --- SQL: DELETE FROM category WHERE category_id=1;
+ERROR 1451 (23000) at line 2: Cannot delete or update a parent row: a foreign key constraint fails (`bookcycle`.`book`, CONSTRAINT `fk_book_category` FOREIGN KEY (`category_id`) REFERENCES `category` (`category_id`) ON DELETE RESTRICT ON UPDATE RESTRICT)
+expected_rejection_exit=1
+--- delete referenced listing parent with orders --- SQL: DELETE FROM listing WHERE listing_id=2;
+ERROR 1451 (23000) at line 2: Cannot delete or update a parent row: a foreign key constraint fails (`bookcycle`.`trade_order`, CONSTRAINT `fk_order_listing` FOREIGN KEY (`listing_id`) REFERENCES `listing` (`listing_id`) ON DELETE RESTRICT ON UPDATE RESTRICT)
+expected_rejection_exit=1
+--- cascade probe 1: user_role follows user deletion (transaction rollback) ---
++---------------+--------------------+
+| deleted_users | roles_after_delete |
++---------------+--------------------+
+|             1 |                  0 |
++---------------+--------------------+
++---------------------+----------------------+
+| user_after_rollback | roles_after_rollback |
++---------------------+----------------------+
+|                   1 |                    1 |
++---------------------+----------------------+
+
+--- cascade probe 2: listing_photo and favorite follow listing deletion (transaction rollback) ---
++------------------+---------------------+------------------------+
+| deleted_listings | photos_after_delete | favorites_after_delete |
++------------------+---------------------+------------------------+
+|                1 |                   0 |                      0 |
++------------------+---------------------+------------------------+
++------------------------------+
+| probe_listing_after_rollback |
++------------------------------+
+|                            0 |
++------------------------------+
+mysql_exit=0
