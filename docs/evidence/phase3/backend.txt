@@ -1,0 +1,25 @@
+Python 3.14.6
+fastapi 0.168.4
+mysql-connector-python 9.7.0
+uvicorn 0.58.0
+pydantic 2.14.4
+pytest 9.2.0
+httpx 0.29.0
+argon2-cffi 25.1.0
+cryptography 49.0.0
+PyJWT 2.15.1
+python-multipart 0.0.37
+python -m pip check
+No broken requirements found.
+python -m pytest backend/tests -v --tb=short --no-header
+============================= test session starts =============================
+collecting ... collected 8 items
+backend/tests/test_backend.py::test_health_and_catalog PASSED            [ 12%]
+backend/tests/test_backend.py::test_auth_privacy_and_logout PASSED       [ 25%]
+backend/tests/test_backend.py::test_rbac PASSED                          [ 37%]
+backend/tests/test_backend.py::test_listing_search_favorite_and_audit PASSED [ 50%]
+backend/tests/test_backend.py::test_checkout_and_triggers PASSED         [ 62%]
+backend/tests/test_backend.py::test_release_and_expiration PASSED        [ 75%]
+backend/tests/test_backend.py::test_csv_import_atomicity PASSED          [ 87%]
+backend/tests/test_backend.py::test_catalog_admin_and_keywords PASSED    [100%]
+============================== 8 passed in 3.45s ==============================

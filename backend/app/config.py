@@ -1,0 +1,64 @@
+import base64
+import os
+from pathlib import Path
+
+from dotenv import dotenv_values
+
+ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
+
+
+class ConfigError(Exception):
+    pass
+
+
+def settings():
+    values = dotenv_values(ENV_FILE, interpolate=False)
+    return {**values, **os.environ}
+
+
+def required(env, name):
+    value = env.get(name)
+    if not value or value == "change_me" or value.startswith("replace_with_"):
+        raise ConfigError(name)
+    return value
+
+
+def db_options():
+    env = settings()
+    if required(env, "DB_USER") != "cx_app" or required(env, "DB_NAME") != "bookcycle":
+        raise ConfigError("DB_USER/DB_NAME")
+    try:
+        port = int(env.get("DB_PORT") or 3306)
+        if not 1 <= port <= 65535:
+            raise ValueError
+    except ValueError:
+        raise ConfigError("DB_PORT") from None
+    return dict(
+        host=required(env, "DB_HOST"), port=port, database="bookcycle", user="cx_app",
+        password=required(env, "DB_PASSWORD"), connection_timeout=4,
+        charset="utf8mb4", allow_local_infile=False, autocommit=False,
+    )
+
+
+def jwt_options():
+    env = settings()
+    secret = required(env, "JWT_SECRET").encode()
+    try:
+        minutes = int(env.get("JWT_EXPIRE_MINUTES") or 720)
+        if len(secret) < 32 or not 1 <= minutes <= 10080:
+            raise ValueError
+    except ValueError:
+        raise ConfigError("JWT_SECRET/JWT_EXPIRE_MINUTES") from None
+    return secret, minutes
+
+
+def phone_keys():
+    env = settings()
+    try:
+        enc = base64.b64decode(required(env, "PHONE_ENC_KEY"), validate=True)
+        mac = required(env, "PHONE_HMAC_KEY").encode()
+        if len(enc) != 32 or len(mac) < 32 or enc == mac:
+            raise ValueError
+    except ValueError:
+        raise ConfigError("PHONE_ENC_KEY/PHONE_HMAC_KEY") from None
+    return enc, mac

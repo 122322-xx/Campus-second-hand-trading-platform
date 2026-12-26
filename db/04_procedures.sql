@@ -104,6 +104,9 @@ proc: BEGIN
   IF v_listing_status <> 'AVAILABLE' THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'LISTING_NOT_AVAILABLE';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM student_user WHERE user_id = v_seller_id AND status = 'ACTIVE') THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'SELLER_NOT_ACTIVE';
+  END IF;
 
   SET @app_user_id = p_buyer_id;
 
@@ -140,6 +143,7 @@ proc: BEGIN
   DECLARE v_buyer_id BIGINT UNSIGNED DEFAULT NULL;
   DECLARE v_seller_id BIGINT UNSIGNED DEFAULT NULL;
   DECLARE v_old_status VARCHAR(16) DEFAULT NULL;
+  DECLARE v_expires_at DATETIME DEFAULT NULL;
   DECLARE v_listing_status VARCHAR(16) DEFAULT NULL;
   DECLARE v_new_status VARCHAR(16) DEFAULT NULL;
   DECLARE v_action VARCHAR(16) DEFAULT NULL;
@@ -152,15 +156,15 @@ proc: BEGIN
   END;
 
   SET v_action = UPPER(TRIM(p_action));
-  IF p_order_id IS NULL OR p_actor_id IS NULL
+  IF p_order_id IS NULL OR p_actor_id IS NULL OR v_action IS NULL
      OR v_action NOT IN ('CONFIRM', 'COMPLETE', 'CANCEL') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'INVALID_ARGUMENT';
   END IF;
 
   START TRANSACTION;
 
-  SELECT listing_id, buyer_id, seller_id, status
-    INTO v_listing_id, v_buyer_id, v_seller_id, v_old_status
+  SELECT listing_id, buyer_id, seller_id, status, expires_at
+    INTO v_listing_id, v_buyer_id, v_seller_id, v_old_status, v_expires_at
     FROM trade_order
    WHERE order_id = p_order_id
    FOR UPDATE;
@@ -185,6 +189,9 @@ proc: BEGIN
     END IF;
     IF p_actor_id <> v_seller_id THEN
       SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ONLY_SELLER_CAN_CONFIRM';
+    END IF;
+    IF v_expires_at <= NOW() THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'RESERVATION_EXPIRED';
     END IF;
     SET v_new_status = 'CONFIRMED';
     UPDATE listing
@@ -264,9 +271,11 @@ proc: BEGIN
          l.status = 'AVAILABLE',
          l.version = l.version + 1
    WHERE o.status = 'RESERVED'
-     AND o.expires_at < v_now
+     AND o.expires_at <= v_now
      AND l.status = 'RESERVED';
-  SET v_count = ROW_COUNT();
+  -- One active order per listing (uq_active_order_listing). Each match
+  -- changes exactly two rows, one in trade_order and one in listing.
+  SET v_count = ROW_COUNT() DIV 2;
 
   COMMIT;
   SELECT v_count AS expired_orders;
