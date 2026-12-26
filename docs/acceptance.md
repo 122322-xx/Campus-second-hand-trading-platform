@@ -36,7 +36,7 @@
 | S16 | 触发器 | 第 2 棒 B | `db/05_triggers.sql`、`backend/tests/test_backend.py` | 订单事件和操作者、非法评价拦截、改价前后值均有断言 | B | A | 已验收 |
 | S17 | SQL 语句备份与恢复 | 第 4 棒 D | `scripts/backup_tables.*`、`restore_tables.ps1`、`db/09_backup_restore.sql`、管理员按钮 | `SELECT ... INTO OUTFILE` 成功；影子表 `LOAD DATA` 恢复后 900 行、校验和一致；证据 phase5 | D | C、A | 已验收 |
 | S18 | 定时备份或按钮备份 | 第 4 棒 D | 管理端按钮/API、Windows 任务计划、`backup_record` | 页面按钮真实成功并刷新；定时任务实际运行 `LastTaskResult=0`；状态/SHA-256/操作者可查 | D | C | 已验收 |
-| S19 | 客户端工具备份与恢复 | 第 4 棒 D | `scripts/backup_db.ps1`、`restore_db.ps1`、`mysqlimport_demo.ps1`、Workbench 自带 mysql/mysqldump | `mysqldump` 整库恢复 15 表/5058 行及对象核对；删除 3 行后重恢复到 240 行；mysqlimport 25 行一致；Workbench 自带 CLI 恢复通过。Workbench GUI 未演练，见报告限制 | D | A | 已验收（CLI；GUI 未演练） |
+| S19 | 客户端工具备份与恢复 | 第 4 棒 D | `scripts/backup_db.ps1`、`restore_db.ps1`、`mysqlimport_demo.ps1`、Workbench 自带 mysql/mysqldump | `mysqldump` 整库恢复 15 表/5058 行及对象核对；删除 3 行后重恢复到 240 行；mysqlimport 25 行一致；Workbench 自带 CLI 恢复通过。Workbench GUI 本轮尝试桌面授权超时，未进入 GUI，见报告限制与 [workbench_gui_attempt.txt](evidence/phase6/workbench_gui_attempt.txt) | D | A | 已验收（CLI；GUI 未演练） |
 | S20 | 自主存取控制 | 第 4 棒 D | `db/06_dac.sql`、`scripts/setup_dac.ps1`、`scripts/dac_demo.ps1`、`scripts/dac_demo.sql` | 4 个长期账号 `SHOW GRANTS`；允许/拒绝矩阵；WITH GRANT OPTION 转授、REVOKE 后失败（1044） | D | A | 已验收 |
 | S21 | 并发控制 | 第 2 棒 B（C 页面入口） | `scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py`、验收中心并发实验 | 双买家一成一败、同键仅一单、同版本仅改价一次。四项隔离实验含脏读阻止及对照；C 页面已可实际触发并清理 | B | A | 已验收 |
 
@@ -151,7 +151,8 @@
 - [ ] 四个人的本地 MySQL 都能用同一套 `db/` 脚本重建 `bookcycle`。
 - [x] Git 跟踪清单只有 `.env.example`，没有真实 `.env`、`backend/.env`、`frontend/.env.local` 或 AI key（本机被忽略的 `.env` 仅用于运行）。
 - [x] 最终演示机已验证 mock 与 real 两种 AI 模式（mock 可离线兜底；real 真实调用证据见 `evidence/phase5/ai_real_call.txt`）。
+- [x] 自动浏览器 E2E smoke 已运行：真实 Chrome 操作登录、首页、AI mock 与管理员备份页，**11 checks passed**（[phase6/e2e_smoke.txt](evidence/phase6/e2e_smoke.txt) 与自动截图 [e2e-admin-backup.png](evidence/phase6/e2e-admin-backup.png)）。
 - [x] 报告中的分工与 [division.md](division.md) 和 [project_order.md](project_order.md) 一致。
 - [x] 所有链接、截图和脚本路径在最终提交前已检查。
 
-> 未勾选项为需小组现场确认或非阻塞限制：成员实名已写入分工表、报告和 PPT（A 吴小龙、B 孙明杰、C 袁毅、D 颜福洪），现场互相讲解与答辩排练由小组完成；其他三台机器的本地重建与录屏不在本机 D 交付证据内。AI real 已在本机用真实 DeepSeek provider 成功联调，详见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。其余边界见 [handoff-4.md](handoff-4.md) 第“关键约束、遗留与交接说明”节。
+> 未勾选项为需小组现场确认或非阻塞限制：成员实名已写入分工表、报告和 PPT（A 吴小龙、B 孙明杰、C 袁毅、D 颜福洪），现场互相讲解与答辩排练由小组完成；其他三台机器的本地重建与录屏不在本机 D 交付证据内。AI real 已在本机用真实 DeepSeek provider 成功联调，详见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。自动化浏览器 E2E smoke 已在 phase6 补齐（11 checks passed）；Workbench GUI 仍需桌面授权后人工演练。其余边界见 [handoff-4.md](handoff-4.md) 第“关键约束、遗留与交接说明”节。

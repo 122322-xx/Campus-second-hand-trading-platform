@@ -24,8 +24,9 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调；
 - [x] AI 估价的 `/api/ai/price-advice` 接口已补齐（mock/real、规则回退、`ai_advice` 留痕）
 - [x] 第 4 棒 D：DCL、SQL/客户端备份恢复、定时任务、测试证据、报告与 PPT
 - [x] 报告、PPT 与答辩材料
+- [x] 自动浏览器 E2E smoke：无第三方依赖，真实 Chrome 走查登录、首页、AI mock 与管理员备份页，11 项检查全部通过（[phase6 证据](docs/evidence/phase6/)）
 
-> S2、S15、S16、S21 的后端证据见 [阶段三输出](docs/evidence/phase3/)；C 的页面证据、界面截图与走查记录见 [第 3 棒交接](docs/handoff-3.md) 和 [阶段四证据](docs/evidence/phase4/)。S17—S20 的 DAC、SQL/客户端备份恢复、定时任务、管理员界面与最终材料见 [阶段五证据](docs/evidence/phase5/)、[D 交接](docs/handoff-4.md)。
+> S2、S15、S16、S21 的后端证据见 [阶段三输出](docs/evidence/phase3/)；C 的页面证据、界面截图与走查记录见 [第 3 棒交接](docs/handoff-3.md) 和 [阶段四证据](docs/evidence/phase4/)。S17—S20 的 DAC、SQL/客户端备份恢复、定时任务、管理员界面与最终材料见 [阶段五证据](docs/evidence/phase5/)、[D 交接](docs/handoff-4.md)。网页自动化见 [阶段六证据](docs/evidence/phase6/)：`scripts/e2e_smoke.mjs` 的 Chrome CDP E2E smoke 共 **11 checks passed**。
 
 ## 四棒接力
 
@@ -155,4 +156,4 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调；
 1. 向任课教师确认四人组是否允许，并确定答辩安排。
 2. D 的代码、脚本、测试、证据、报告和 PPT 已完成并合并到本地 `main`；完整复跑命令与证据索引见 [handoff-4](docs/handoff-4.md)。
 3. 答辩现场默认使用 `AI_MODE=mock` 即可；真实模式已在本机用 DeepSeek 完成 API + 浏览器两次成功联调（`mode=real`、`fallback=false`，见 [ai_real_call.txt](docs/evidence/phase5/ai_real_call.txt)），若现场切到 `real` 仍需要网络、额度和本机 `backend/.env` 中的 key。演前按 [答辩 PPT 说明](ppt/README.md) 检查数据库、FastAPI、Vite 与离线备份。
-4. 真实 AI 已完成 API + 浏览器两次成功联调，见 [ai_real_call.txt](docs/evidence/phase5/ai_real_call.txt)；Workbench GUI 演练和跨机重建仍属于明确记录的交付边界，详见 [report.md](docs/report.md) 第 11 节。
+4. 真实 AI 已完成 API + 浏览器两次成功联调，见 [ai_real_call.txt](docs/evidence/phase5/ai_real_call.txt)；自动化浏览器 E2E 已补齐（[phase6](docs/evidence/phase6/)）。仍需人工/第二环境完成的是 Workbench GUI 的 Data Export/Import 演练（本轮桌面授权超时）与跨机/共享库重建，详见 [report.md](docs/report.md) 第 11 节。

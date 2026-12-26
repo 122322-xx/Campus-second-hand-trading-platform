@@ -104,7 +104,7 @@ cd ..
 .\backend\.venv\Scripts\python.exe -m pytest backend\tests -q
 ```
 
-C 阶段自测结果：`npm run build` 通过；后端 `9 passed`（包含新增的 AI mock 与 provider 回退测试）。浏览器走查已覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。D 最终复跑：`npm run build` 通过、后端 `10 passed`；备份与恢复页三个按钮已解除占位并接入真实接口，浏览器实测 SQL 导出成功、恢复演练核对 1 表/900 行并刷新写入审计，截图见 [admin-backup.png](../docs/assets/admin-backup.png)，走查见 [phase5/ui_verification.md](../docs/evidence/phase5/ui_verification.md)。当前没有自动浏览器 E2E 测试。
+C 阶段自测结果：`npm run build` 通过；后端 `9 passed`（包含新增的 AI mock 与 provider 回退测试）。浏览器走查已覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。D 最终复跑：`npm run build` 通过、后端 `10 passed`；备份与恢复页三个按钮已解除占位并接入真实接口，浏览器实测 SQL 导出成功、恢复演练核对 1 表/900 行并刷新写入审计，截图见 [admin-backup.png](../docs/assets/admin-backup.png)，走查见 [phase5/ui_verification.md](../docs/evidence/phase5/ui_verification.md)。D 后续补充自动浏览器 smoke：[`scripts/e2e_smoke.mjs`](../scripts/e2e_smoke.mjs) 用 Node 24 内置 WebSocket 驱动本机 Chrome（无需 Playwright/Puppeteer），自动覆盖登录、首页、AI 估价（mock）与管理员备份页，**11 checks passed**，证据见 [phase6/e2e_smoke.txt](../docs/evidence/phase6/e2e_smoke.txt) 与 [自动截图](../docs/evidence/phase6/e2e-admin-backup.png)。
 
 ## 已知限制
 

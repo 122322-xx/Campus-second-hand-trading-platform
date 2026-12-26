@@ -89,7 +89,7 @@ npm.cmd run build
 - （C 交付时状态，已由 D 后续解决）当时 AI real 模式未用真实 key 做成功联调；已通过的是 mock 模式，以及 provider 不可达时的规则回退。D 已补 `AI_MODE=real` 成功证据，见 [phase5/ai_real_call.txt](evidence/phase5/ai_real_call.txt)。
 - 应用连接 `cx_app` 枚举不到触发器元数据，`/admin?tab=objects` 可能显示 0 个触发器；页面已解释，S16 的实际效果用事件/审计复核。正式 DCL 由 D 补齐。
 - 图片只支持填写 HTTP(S) 地址，不包含二进制上传与对象存储。
-- 没有自动化浏览器 E2E 测试；现有证据是手工浏览器走查与后端 `pytest`。
+- C 交付时只有手工浏览器走查与后端 `pytest`；D 后续已补自动浏览器 smoke（`scripts/e2e_smoke.mjs`，真实 Chrome，11 checks passed，见 `evidence/phase6/`），但不覆盖 C 阶段全部手工分支。
 - 本地测试库被真实演示写入（新增挂牌、完整订单和评价、并发实验后的已取消订单、收藏、AI 留痕、改价/导入审计、版本号递增）；需要干净基线时按 A 的导入链重建。
 
 ## 下一棒从哪里开始

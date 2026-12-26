@@ -1,0 +1,20 @@
+# MySQL Workbench GUI 验证尝试记录
+
+时间：2026-12-26 20:13 +08:00
+环境：Windows；已安装 MySQL Workbench 8.0 CE
+已保存连接：Local instance MySQL97（localhost:3306，用户名 root；口令不在仓库中）
+
+尝试：通过桌面应用授权调用启动 MySQL Workbench 8.0 CE，以便进入 Data Export / Data Import GUI 做一次可视化备份/恢复演练。
+结果：桌面工具返回 APP_ACCESS_TIMED_OUT（应用访问授权请求在等待期内未获响应），未启动 Workbench GUI。
+
+因此本轮：
+- 没有进入 Workbench GUI；
+- 没有向 GUI 输入任何口令；
+- 没有执行 GUI 的 Data Export / Data Import，也没有 GUI 截图；
+- 未修改 Connector、连接配置、服务或数据库内容。
+
+已完成的替代实测（不是 GUI 证据）：
+- docs/evidence/phase5/workbench_client.txt：使用 Workbench 8.0 安装目录自带的 mysql.exe / mysqldump.exe（8.0.34）完成备份与隔离恢复；
+- docs/evidence/phase5/ 下服务器 mysql/mysqldump/mysqlimport 的恢复、行数与校验和证据仍然有效。
+
+如需补齐 GUI 边界：由有权限的操作者在桌面批准应用访问（或手工打开 Workbench），在 GUI 中执行 Data Export/Import 并截图；不能把上述 CLI 证据写成 GUI 已验证。

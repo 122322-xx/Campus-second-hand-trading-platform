@@ -13,6 +13,7 @@
 - **管理员备份 API 与前端**：新增 `backend/app/backup.py`：`POST /api/admin/backup`（模式 `MYSQLDUMP` / `SQL_EXPORT`）与 `POST /api/admin/backup/restore`（最近成功备份或指定 ID，按模式隔离恢复），仅管理员可写；管理员验收接口扩展备份校验和/错误/操作者与最近 5 次 `RESTORE_DRILL`。`AdminBackupTab.vue` 解除三个占位按钮，调用真实 API、刷新记录并展示恢复审计；真实浏览器点击验证并通过截图 [admin-backup.png](assets/admin-backup.png) 留证。
 - **测试与材料**：新增后端真实 HTTP+MySQL 备份/恢复集成测试 `test_admin_backup_and_restore_drills`，后端 **10 passed**；`npm run build` 成功；复跑 B 的并发/乐观锁/隔离实验与 Q9 完整性检查；完成 [报告](report.md)、[验收对照](acceptance.md) 更新与 [答辩 PPT](../ppt/书循环-数据库系统综合实验答辩.pptx)。
 - **AI real 真实联调（后续补充）**：在本机被忽略的 `backend/.env` 配置真实 DeepSeek key、`AI_MODE=real`、兼容接口和 `deepseek-flash` 后，通过真实 HTTP API（advice #7）和真实浏览器（advice #8）各完成一次成功估价。两次均 `mode=real`、`fallback=false`，返回区间/理由/置信度通过服务端校验并写入 `ai_advice`。证据：[ai_real_call.txt](evidence/phase5/ai_real_call.txt)、真实页面截图 [ai-price-advice-real.png](assets/ai-price-advice-real.png)。密钥、JWT 不写入证据。
+- **自动化浏览器 E2E（后续补充）**：新增 [scripts/e2e_smoke.mjs](../scripts/e2e_smoke.mjs)，只用 Node.js 24 内置 `fetch`/`WebSocket` + 本机 Chrome DevTools Protocol，不依赖 Playwright/Puppeteer。2026-12-26 在本机运行 **11 checks passed**：买家 UI 登录→首页挂牌、AI 页生成 mock 建议并写入 `ai_advice #11`、管理员 UI 登录→备份页三按钮可用且显示 `backup_record`/恢复审计，页面无未捕获脚本错误。脚本自动启动并清理后端（仅子进程 `AI_MODE=mock`，不改 `.env`）、Vite 与 headless Chrome；日志与自动截图见 [phase6](evidence/phase6/)。
 
 ## 关键文件
 
@@ -74,15 +75,15 @@ cd frontend; npm.cmd install; npm.cmd run dev   # http://127.0.0.1:5173
 - DCL：4 个长期账号实际创建；`SHOW GRANTS`、允许操作与拒绝操作见 `docs/evidence/phase5/dac.txt`。
 - 备份/恢复：SQL 表级 source=shadow=900 行且 checksum 1410429383 相同；全库隔离恢复 15 表 / 5058 行、4 视图 / 3 过程 / 4 触发器一致；delete→restore 240→237→240；mysqlimport 25→25 校验和一致。
 - 真实浏览器 UI：管理员登录、备份页三按钮可用、SQL 导出成功提示、恢复演练“1 表 / 900 行”成功提示与刷新留痕通过，见 [ui_verification.md](evidence/phase5/ui_verification.md)。
-- 真实 AI（后续补充）：`POST /api/ai/price-advice` 对 listing 832 返回 HTTP 200，`mode=real`、`fallback=false`、`model_name=deepseek-flash`；`ai_advice` 由 0 行增至 2 行（#7 区间 35.00/43.00/53.00，置信度 0.72；#8 区间 35.00/43.00/53.98，置信度 0.78），两行 `JSON_VALID=1`、`mode=real`、`fallback=false`。浏览器结果卡右上角显示“真实模型”，截图见 `docs/assets/ai-price-advice-real.png`。
+- 真实 AI（后续补充）：`POST /api/ai/price-advice` 对 listing 832 返回 HTTP 200，`mode=real`、`fallback=false`、`model_name=deepseek-flash`；`ai_advice` 由 0 行增至 2 行（#7 区间 35.00/43.00/53.00，置信度 0.72；#8 区间 35.00/43.00/53.98，置信度 0.78），两行 `JSON_VALID=1`、`mode=real`、`fallback=false`。浏览器结果卡右上角显示“真实模型”，截图见 `docs/assets/ai-price-advice-real.png`。后续 E2E smoke 以 `AI_MODE=mock` 运行并新增 mock 留痕 #11（`model_name=mock-rule-v1`）；真实 #7/#8 不变，调试中产生的 #9/#10 已清理。
 
 ## 关键约束、遗留与交接说明
 
 1. **不提交真实密钥**：本地 `backend/.env` 由 `setup_dac.ps1` 写入随机 DB/DCL 密码，`prepare_backend.py` 写 JWT 密钥；仓库只提交 `backend/.env.example`。备份 `.sql`、secure_dir 导出、`.venv`、`node_modules`、`dist` 均不进入 Git。
 2. **恢复隔离性**：`restore_db.ps1` 只恢复到临时库 `bookcycle_restore_*` 并在校验后删除；`restore_tables.ps1` 只恢复影子表并删除；`drill_delete_restore.ps1` 只在 `bookcycle_drill_*` 副本删除数据。未覆盖本地 `bookcycle` 主库。`backup_record` 自引用运行日志不参与整库内容校验，其余 15 张表与对象数量全部比对。
 3. **AI real 模式已实测，但演示仍默认 mock**：真实 DeepSeek 成功调用两次，结果见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。`backend/.env` 不属于仓库交付，真实调用依赖现场网络、额度与有效 key；真实输出具有非确定性。`real` 不可达回退和配置缺失 503 已有测试，现场无网络时用 `AI_MODE=mock` 离线兜底。
-4. **Workbench**：本机安装 Workbench 8.0，已实际使用其自带 mysql.exe/mysqldump.exe（8.0.34）；未在 GUI 中录入口令或制作 GUI 截图。验收所需客户端验证由服务器 8.0.35 `mysql`/`mysqlimport` 与 Workbench 自带 CLI 双证据覆盖。
-5. **其它非阻塞差异**：图片仅 URL、不含二进制上传；仓库未提交自动化浏览器 E2E（C 与 D 有真实走查/截图）；本机 Windows 每日任务已注册为 `BookCycle-Daily-Backup`，须保持当前用户登录配置/`mysql_config_editor` login-path；跨机部署需重新运行 `register_backup_task.ps1`。本地 `cx_app` 具 schema 级 DML 权限（为兼容既有测试清理），生产上线可进一步按表收窄 DELETE。
+4. **Workbench GUI（仍需桌面授权/人工操作）**：本机安装 Workbench 8.0，已实际使用其自带 `mysql.exe`/`mysqldump.exe`（8.0.34）；后续尝试通过桌面工具启动 GUI 时应用访问授权在等待期内未返回（`APP_ACCESS_TIMED_OUT`，见 [workbench_gui_attempt.txt](evidence/phase6/workbench_gui_attempt.txt)），所以没有进入 GUI、没有录入口令或 GUI 截图。验收所需客户端验证由服务器 8.0.35 `mysql`/`mysqlimport` 与 Workbench 自带 CLI 双证据覆盖；GUI 的 Data Export/Import 需在可授权的桌面会话手工补做。
+5. **其它非阻塞差异**：图片仅 URL、不含二进制上传；自动化浏览器 E2E smoke 已补（[scripts/e2e_smoke.mjs](../scripts/e2e_smoke.mjs)，11 checks passed），但它是关键路径 smoke，不是 Playwright/Cypress 的全量 UI 回归，发布/预约/改价/并发/CSV 等多分支仍由 C/D 真实走查 + 后端 pytest 覆盖；本机 Windows 每日任务已注册为 `BookCycle-Daily-Backup`，须保持当前用户登录配置/`mysql_config_editor` login-path；跨机部署需重新运行 `register_backup_task.ps1`。本地 `cx_app` 具 schema 级 DML 权限（为兼容既有测试清理），生产上线可进一步按表收窄 DELETE。
 
 ## 最终提交检查
 

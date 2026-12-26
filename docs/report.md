@@ -9,7 +9,7 @@
 
 ## 摘要
 
-“书循环”是面向校园二手教材的线上预约、线下见面交易平台，不接入真实支付。系统围绕“教材可循环、同一挂牌不超卖、交易可追溯、权限与恢复可验证”设计：数据库使用 16 张表、4 个视图、3 个存储过程、4 个触发器；后端提供认证、RBAC、发布、搜索、预约、确认、完成、评价与 AI 估价；前端把主流程、统计视图和验收中心做成可操作页面。第 4 棒 D 补齐了最小权限账号、SQL 表级导出、`mysqldump`/`mysql`/`mysqlimport` 客户端恢复、Windows 任务计划、管理员备份按钮与恢复演练证据。最终复跑后端 **10 passed**，前端生产构建成功，三项完整性检查均为 0；随后用本机真实 DeepSeek 配置完成 AI real 模式两次成功联调（API 与浏览器各一次，`fallback=false`，留痕 #7/#8）。
+“书循环”是面向校园二手教材的线上预约、线下见面交易平台，不接入真实支付。系统围绕“教材可循环、同一挂牌不超卖、交易可追溯、权限与恢复可验证”设计：数据库使用 16 张表、4 个视图、3 个存储过程、4 个触发器；后端提供认证、RBAC、发布、搜索、预约、确认、完成、评价与 AI 估价；前端把主流程、统计视图和验收中心做成可操作页面。第 4 棒 D 补齐了最小权限账号、SQL 表级导出、`mysqldump`/`mysql`/`mysqlimport` 客户端恢复、Windows 任务计划、管理员备份按钮与恢复演练证据。最终复跑后端 **10 passed**，前端生产构建成功，三项完整性检查均为 0；随后用本机真实 DeepSeek 配置完成 AI real 模式两次成功联调（API 与浏览器各一次，`fallback=false`，留痕 #7/#8）。后续又补充无第三方依赖的 Chrome CDP 自动化 E2E smoke，**11 项检查全部通过**（登录、首页、AI mock、管理员备份页）。
 
 ## 1. 背景、痛点与目标
 
@@ -135,11 +135,12 @@
 
 - 后端：`pytest backend/tests -q` → **10 passed in 15.67s**（9 项既有 + D 新增真实备份/恢复 API 1 项）。D 先重跑了当前 `main` 的 `db/04_procedures.sql`，再跑当前 B 套件。
 - 前端：`npm run build` 成功（Vite 8.4.6；仅 chunk 体积提示）。真实浏览器中管理员登录、备份页加载、SQL 导出、影子恢复、刷新留痕通过。
+- 自动化浏览器 E2E（后续补充）：`node scripts/e2e_smoke.mjs --output docs/evidence/phase6/e2e_smoke.txt` → **11 checks passed; failed=0**。脚本只用 Node.js 24.16.0 内置 `fetch`/`WebSocket` + 本机 Chrome 159.0.8154.113 DevTools Protocol；自动启动并在结束时清理 uvicorn、Vite、headless Chrome。真实浏览器断言：买家 UI 登录并显示数据库挂牌、AI 页生成 mock 建议并写入 `ai_advice #11`、管理员 UI 登录后备份页三按钮全部可用且显示 `backup_record`/恢复审计、页面无未捕获脚本错误。日志见 [e2e_smoke.txt](evidence/phase6/e2e_smoke.txt)，自动截图见 [e2e-admin-backup.png](evidence/phase6/e2e-admin-backup.png)。本次后端子进程仅覆盖 `AI_MODE=mock`，不修改本机 `.env`。
 - 真实 AI：本机 `AI_MODE=real`，DeepSeek 兼容接口返回成功；API 与浏览器两次调用均为 `mode=real`、`fallback=false`，`ai_advice` #7/#8 的 `model_name=deepseek-flash`、JSON 合法，建议区间与理由通过服务端校验。浏览器真实结果截图见 [ai-price-advice-real.png](assets/ai-price-advice-real.png)，API/UI/数据库证据见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。
 - S21 复跑：`concurrency_claim.py` PASS（不同买家一成一败、同键重试同订单）；`optimistic_lock_demo.py` PASS（同版本仅一个改价成功，含改价审计）；`isolation_demo.py` PASS（READ COMMITTED 四类实验及 READ UNCOMMITTED 对照）。
 - 数据完整性：Q9 的 `active_order_conflict`、`listing_status_mismatch`、`review_order_mismatch` 三项违规计数均为 **0**。
 - 最终种子计数仍为：listing 900、trade_order 725、order_event 725、student_user 240、book 320、review 240。
-- S1—S21 的逐项状态、证据和验收标准见 [acceptance.md](acceptance.md)；D 的新增证据全部在 [evidence/phase5/](evidence/phase5/)。
+- S1—S21 的逐项状态、证据和验收标准见 [acceptance.md](acceptance.md)；D 的主交付证据在 [evidence/phase5/](evidence/phase5/)，后续自动化与 GUI 尝试记录在 [evidence/phase6/](evidence/phase6/)。
 
 ## 10. 四人分工与协作
 
@@ -156,10 +157,11 @@
 
 1. **AI real 模式的验证范围**：已在本机用真实 DeepSeek provider 成功联调两次并落库；真实模型输出具有非确定性，且依赖外部网络、额度与有效 key，所以正式演示默认仍用 mock 与规则回退，切到 real 需要现场配置 `AI_MODE=real` 和本机 `backend/.env` 中的三项 `LLM_*`。密钥不进入仓库与证据文件。
 2. **图片**：目前只接受 HTTP(S) 图片地址，不含二进制上传、压缩或 CDN；不属于 P0。
-3. **浏览器自动化**：仓库未提交 Playwright/Cypress 端到端套件；C 的浏览器走查和 D 的备份页真实走查均留证据，接口与构建有自动化测试。
-4. **MySQL Workbench GUI**：本机安装 8.0，自带的 `mysql.exe`/`mysqldump.exe` 已完成真实备份与隔离恢复；没有在 GUI 内录入口令、执行 Data Export/Import 并截图。可复现证据以命令行客户端为准。
+3. **浏览器自动化的覆盖范围**：已补关键路径自动化 smoke（[scripts/e2e_smoke.mjs](../scripts/e2e_smoke.mjs)，真实 Chrome，11 checks passed），所以“仓库没有自动浏览器 E2E”不再是当前状态。它不依赖 Playwright/Cypress，当前只覆盖登录→首页、AI mock 估价、管理员备份页三类关键路径；发布、预约、改价、并发演示、CSV 导入等全部分支仍由 C/D 真实浏览器手工走查 + 后端 pytest 覆盖，不等同于全量 UI 回归。
+4. **MySQL Workbench GUI**：本机安装 8.0，自带的 `mysql.exe`/`mysqldump.exe` 已完成真实备份与隔离恢复；后续尝试通过桌面工具启动 GUI 时，应用访问授权在等待期内未返回（`APP_ACCESS_TIMED_OUT`，见 [workbench_gui_attempt.txt](evidence/phase6/workbench_gui_attempt.txt)），因此仍未进入 GUI、没有输入口令或执行 Data Export/Import，也没有 GUI 截图。可复现证据以 CLI 为准；补齐这一项需要在可授权的桌面会话中人工操作并截图。
 5. **备份日志自引用**：整库恢复校验排除 `backup_record` 的内容，因为本次备份记录自身在 dump 阶段为 RUNNING、完成后为 SUCCESS；其余 15 张稳定表全部校验并通过。
 6. **生产性安全**：本机备份与 login-path 面向课程演示，备份文件含密码哈希/手机号密文，必须保持忽略和脱敏；上线应增加加密、异地轮换、保留策略及按表收窄 `cx_app` 的 DELETE。
+7. **跨机与共享库部署**：完整重建、每日备份任务和真实 AI 只在本机 Windows 验证；没有第二台电脑或共享 MySQL 可用于实测，因此其他三台机器的本地重建、共享库联调和跨机调度仍未验证，需要在对应环境重新安装依赖、配置被忽略的环境变量并运行注册脚本。
 
 ## 12. 总结
 
