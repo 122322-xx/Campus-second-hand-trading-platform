@@ -1,0 +1,39 @@
+﻿CSV validation passed.
+  books.csv: 320
+  categories.csv: 10
+  courses.csv: 25
+  favorites.csv: 1100
+  listing_photos.csv: 525
+  listings.csv: 900
+  orders.csv: 725
+  reviews.csv: 240
+  students.csv: 240
+  user_roles.csv: 243
+Listing statuses: {'AVAILABLE': 300, 'COMPLETED': 365, 'CONFIRMED': 75, 'OFFLINE': 80, 'RESERVED': 80}
+Order statuses: {'CANCELLED': 119, 'COMPLETED': 365, 'CONFIRMED': 75, 'EXPIRED': 86, 'RESERVED': 80}
+local_infile was 0; importing with LOAD DATA LOCAL ...
+table_name	row_count
+category	10
+course	25
+student_user	240
+user_role	243
+book	320
+listing	900
+listing_photo	525
+favorite	1100
+trade_order	725
+review	240
+order_event	725
+local_infile restored to 0
+Post-import row counts match the CSVs:
+  category: 10
+  course: 25
+  student_user: 240
+  user_role: 243
+  book: 320
+  listing: 900
+  listing_photo: 525
+  favorite: 1100
+  trade_order: 725
+  review: 240
+Import completed.

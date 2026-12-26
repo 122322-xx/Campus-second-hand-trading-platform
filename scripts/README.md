@@ -1,6 +1,6 @@
 # 运维与实验脚本
 
-> 状态：待实现。脚本应能在 Windows 和 Linux 上按说明运行，并在 README 中写清前置条件和验收输出。  
+> 状态：阶段一已实现环境预检与初始数据生成脚本；阶段二已实现 CSV 导入脚本。其余备份、并发和权限脚本待后续棒次实现。脚本应能在 Windows 和 Linux 上按说明运行，并在 README 中写清前置条件和验收输出。
 > 数据库名统一为 `bookcycle`；后端本地配置为 `backend/.env`，不提交真实值。实验环境约定见 [environment.md](../docs/environment.md)。
 
 ## 计划脚本
@@ -42,11 +42,46 @@ scripts/
 
 实现时优先提供 PowerShell 版本，再补 Bash 版本；所有脚本禁止硬编码密码，使用环境变量或交互输入。并发脚本需使用两条独立数据库连接，并输出可复查的事务号、等待结果和最终订单数。
 
+## 已实现脚本用法
+
+### 环境预检
+
+```powershell
+.\scripts\check_env.ps1
+```
+
+- 默认读取 `mysql --login-path=local`；不保存数据库密码。
+- 依次检查 MySQL 8.0.35、服务状态、三个客户端工具、`secure_file_priv`、字符集/排序规则、事务隔离级别、`bookcycle` 是否存在、临时 MEMORY 表 HASH 索引和 `mysqldump` 导出。
+- `bookcycle` 尚未建库时该项记为 WARN，其余关键项应为 PASS。
+- 实际输出保存在 [docs/evidence/phase1/check_env.txt](../docs/evidence/phase1/check_env.txt)，说明见 [docs/preflight.md](../docs/preflight.md)。
+
+### 初始数据生成
+
+```powershell
+python -m pip install argon2-cffi
+python scripts/generate_demo_data.py
+```
+
+- 默认读取仓库根目录的 `data/` 为输出目录，读取未跟踪的 `backend/.env` 中的 `PHONE_ENC_KEY`、`PHONE_HMAC_KEY`；也可通过同名进程环境变量提供。
+- 固定种子 `20261226`，生成 10 个 CSV 和 `data/demo_manifest.json`；不连接 MySQL，不包含真实学生信息。
+- 同一密钥和种子下重复生成的 CSV SHA-256 一致；字段验证和复现记录见 [docs/preflight.md](../docs/preflight.md)。
+
+### CSV 校验与导入（阶段二）
+
+```powershell
+python scripts/import_csv.py --login-path local
+```
+
+- 先校验 10 个 CSV 的表头、行数、唯一键、订单/挂牌状态对应关系和评价约束，再通过 `LOAD DATA LOCAL` 执行 `db/07_seed.sql`。
+- 使用已配置的 MySQL login path，不保存数据库密码；导入前需已经执行 `db/01`—`db/05`。
+- 脚本会临时开启服务端 `local_infile`，完成后恢复原值；本机为 OFF。
+- 输入/输出计数、日志和失败的测试场景见 [docs/verification.md](../docs/verification.md) 和 [docs/evidence/phase2/](../docs/evidence/phase2/)。
+
 ## 当前状态
 
-- [ ] 环境预检脚本（D）
-- [ ] 数据生成脚本（D）
-- [ ] CSV 导入脚本（A）
+- [x] 环境预检脚本（D，阶段一）
+- [x] 数据生成脚本（D，阶段一）
+- [x] CSV 导入脚本（A，阶段二）
 - [ ] 初始化脚本（A）
 - [ ] 客户端备份与恢复脚本（D）
 - [ ] 表级备份与恢复脚本（D）

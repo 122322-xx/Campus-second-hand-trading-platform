@@ -1,7 +1,7 @@
 # S1—S21 验收对照
 
-> 版本：v1.1（与四棒接力对齐）  
-> 状态：**全部待实现、待验收**；本表记录计划证据位置，不代表功能已完成。  
+> 版本：v1.2（阶段二 SQL 层验证后更新）
+> 状态：阶段二 SQL 层已完成并有本机证据；应用层、并发完整验收、权限、正式备份恢复和报告仍待后续棒次。未把 S17—S20 标为完成。
 > 维护：D 汇总，A/B/C 提供各自模块证据。  
 > 执行顺序与主责以 [project_order.md](project_order.md) 为准。
 
@@ -18,27 +18,34 @@
 
 | 编号 | 踩分点 | 所属棒次 | 计划实现位置 | 计划证据 | 主责 | 复核 | 状态 |
 |---|---|---|---|---|---|---|---|
-| S1 | 创建基本表 | 第 1 棒 A | `db/01_tables.sql` | 13 张业务与权限表 + 3 张支撑表；主键、外键、检查约束和生成列检查 | A | B、D | 待实现 |
-| S2 | 导入数据 | 第 1 棒 A | `data/` 种子 CSV、`db/07_seed.sql`、管理员导入接口 | D 提供 CSV；A 完成可重复导入和种子数据核对；管理员导入接口与 `LOAD DATA` 示例 | A | B、D | 待实现 |
-| S3 | 数据查询 | 第 3 棒 C | `db/08_queries.sql`、统计页面 | 多表连接、分组、子查询、`EXISTS`、窗口函数、分页和排序结果；A 提供基础 SQL，C 接入页面 | C | A、B | 待实现 |
-| S4 | 视图实验（总项） | 第 1 棒 A（S6 由 C 交付） | `db/03_views.sql`、`v_available_listing` | S5—S7 的创建、查询、更新证据齐全；S6 查询页面由 C 完成 | A | C | 待实现 |
-| S5 | 创建视图 | 第 1 棒 A | `db/03_views.sql` | 至少 3 个核心视图创建成功；`SHOW CREATE VIEW` 输出 | A | D | 待实现 |
-| S6 | 查询视图 | 第 3 棒 C | `v_public_listing`、`v_course_price_stats`、前台搜索/统计页 | 实际查询结果；页面使用的 SQL 或视图来源；不能写死数据 | C | A、B | 待实现 |
-| S7 | 更新视图 | 第 1 棒 A | `v_available_listing`、改价接口/验收中心 | 通过视图更新售价成功；`WITH CHECK OPTION` 拒绝非法更新的证据 | A | B、C | 待实现 |
-| S8 | 索引实验（总项） | 第 1 棒 A | `db/02_indexes.sql`、验收中心索引页 | `SHOW INDEX` 输出、查询计划与 S9—S12 证据 | A | D | 待实现 |
-| S9 | 创建唯一索引 | 第 1 棒 A | `db/02_indexes.sql` / 建表脚本 | 学号、订单号、评价订单号、手机号指纹等唯一索引 | A | D | 待实现 |
-| S10 | 创建复合索引 | 第 1 棒 A | `db/02_indexes.sql` | `listing(status, campus, created_at)` 存在；筛选查询使用证据 | A | B | 待实现 |
-| S11 | 创建表时创建索引 | 第 1 棒 A | `db/01_tables.sql` | `CREATE TABLE book` 中书名的索引定义；`listing` 或订单表内有效唯一约束的建表定义 | A | D | 待实现 |
-| S12 | 创建 HASH 索引 | 第 1 棒 A | `db/01_tables.sql` / `db/02_indexes.sql` | MEMORY 表 + `KEY ... USING HASH` 的建表/`SHOW INDEX` 证据 | A | D | 待实现 |
-| S13 | 实体完整性 | 第 1 棒 A | 约束测试脚本、`db/01`、验收中心 | 重复学号、负价格、买家=卖家、重复评价等被拒绝；错误信息记录 | A | D | 待实现 |
-| S14 | 参照完整性 | 第 1 棒 A | 外码、约束测试脚本 | 删除被引用父记录失败；插入不存在外键失败；图片/收藏/用户角色级联删除 | A | D | 待实现 |
-| S15 | 存储过程 | 第 2 棒 B | `db/04_procedures.sql`、预约/状态接口 | 正常预约、幂等重试、状态流转；失败回滚；调用结果记录 | B | A | 待实现 |
-| S16 | 触发器 | 第 2 棒 B | `db/05_triggers.sql` | 订单插入/状态变化写出 `order_event`；非法评价被拒；改价写审计 | B | A | 待实现 |
+| S1 | 创建基本表 | 第 1 棒 A | `db/01_tables.sql` | 16 张 BASE TABLE、20 个外键、5 个 CHECK、生成列已核对 | A | B、D | 待验收 |
+| S2 | 导入数据 | 第 1 棒 A | `data/` 种子 CSV、`db/07_seed.sql`、管理员导入接口 | CSV 校验、`LOAD DATA LOCAL` 导入、逐表计数核对已通过；管理员上传接口待 B/C | A | B、D | 待验收（CSV/CLI 部分；接口待补） |
+| S3 | 数据查询 | 第 3 棒 C | `db/08_queries.sql`、统计页面 | A 已提供连接、分组、子查询、EXISTS、窗口函数、分页/排序样例；C 仍需接入页面 | C | A、B | 进行中 |
+| S4 | 视图实验（总项） | 第 1 棒 A（S6 由 C 交付） | `db/03_views.sql`、`v_available_listing` | S5/S7 本机证据已备；S6 查询页面仍待 C | A | C | 进行中（S6 待 C） |
+| S5 | 创建视图 | 第 1 棒 A | `db/03_views.sql` | 4 个视图创建成功；`SHOW FULL TABLES`/视图库存证据已记录 | A | D | 待验收 |
+| S6 | 查询视图 | 第 3 棒 C | `v_public_listing`、`v_course_price_stats`、前台搜索/统计页 | SQL 样例已有；页面搜索/统计仍待 C | C | A、B | 待实现 |
+| S7 | 更新视图 | 第 1 棒 A | `v_available_listing`、改价接口/验收中心 | 通过视图改售价成功并回滚；`WITH CHECK OPTION` 拒绝改状态 | A | B、C | 待验收 |
+| S8 | 索引实验（总项） | 第 1 棒 A | `db/02_indexes.sql`、验收中心索引页 | S9—S12 的 `SHOW INDEX`/`EXPLAIN` 证据已齐 | A | D | 待验收 |
+| S9 | 创建唯一索引 | 第 1 棒 A | `db/02_indexes.sql` / 建表脚本 | 学号、订单号、评价订单号、手机号指纹等唯一索引均有定义/核验 | A | D | 待验收 |
+| S10 | 创建复合索引 | 第 1 棒 A | `db/02_indexes.sql` | `listing(status, campus, created_at)` 存在；EXPLAIN 实际选中 | A | B | 待验收 |
+| S11 | 创建表时创建索引 | 第 1 棒 A | `db/01_tables.sql` | `book.idx_book_title` 建表内声明；多张表内唯一/普通索引已核对 | A | D | 待验收 |
+| S12 | 创建 HASH 索引 | 第 1 棒 A | `db/01_tables.sql` / `db/02_indexes.sql` | MEMORY 表 + `ix_hot_keyword USING HASH`；`SHOW INDEX` 报告 HASH | A | D | 待验收 |
+| S13 | 实体完整性 | 第 1 棒 A | 约束测试脚本、`db/01`、验收中心 | 重复主码/学号/指纹/评价被拒；非法售价、买家=卖家、非法评分被 CHECK 拒绝 | A | D | 待验收 |
+| S14 | 参照完整性 | 第 1 棒 A | 外码、约束测试脚本 | 孤儿外键插入被拒、父记录删除受限、图片/收藏/用户角色级联删除探针通过 | A | D | 待验收 |
+| S15 | 存储过程 | 第 2 棒 B | `db/04_procedures.sql`、预约/状态接口 | SQL 层已实现并验证预约、幂等、状态流转、取消/超时；B 的 API 接入待验收 | B（SQL 层由阶段二先交付） | A | 待验收（SQL 层；接口待 B） |
+| S16 | 触发器 | 第 2 棒 B | `db/05_triggers.sql` | SQL 层已实现并验证订单事件、评价校验、改价审计；应用/接口接入待 B | B（SQL 层由阶段二先交付） | A | 待验收（SQL 层；接口待 B） |
 | S17 | SQL 语句备份与恢复 | 第 4 棒 D | `scripts/backup_tables.*`、恢复脚本、管理员按钮 | `SELECT ... INTO OUTFILE` 成功；影子表恢复后行数和关键字段一致 | D | C、A | 待实现 |
 | S18 | 定时备份或按钮备份 | 第 4 棒 D | 管理端按钮、任务计划程序/cron、`backup_record` | 按钮触发备份；定时任务运行记录；备份状态和校验和可查 | D | C | 待实现 |
 | S19 | 客户端工具备份与恢复 | 第 4 棒 D | `scripts/backup_db.*`、`restore_db.*`、Workbench | `mysqldump` 整库/单表备份，`mysql`/`mysqlimport` 恢复；Workbench 演练截图 | D | A | 待实现 |
 | S20 | 自主存取控制 | 第 4 棒 D | `db/06_dac.sql`、`scripts/dac_demo.sql` | 最小权限账号、`GRANT`/`WITH GRANT OPTION`/`REVOKE`；越权查询失败证据 | D | A | 待实现 |
-| S21 | 并发控制 | 第 2 棒 B | `db/04`、`scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py` | 双连接只有一单成功；幂等重试不重复下单；同版本改价仅一个成功；隔离级别实验记录 | B | A | 待实现 |
+| S21 | 并发控制 | 第 2 棒 B | `db/04`、`scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py` | SQL 层双买家/同幂等键烟测已记录；完整 API、乐观锁、隔离级别实验仍待 B | B | A | 待实现（SQL 层烟测已备） |
+
+### 阶段二实际证据（2026-12-26）
+
+- 综合说明：[verification.md](verification.md)。
+- 证据目录：[docs/evidence/phase2/](evidence/phase2/)：`schema_inventory.txt`、`s2_import.txt`、`s2_import_validation.txt`、`views.txt`、`indexes.txt`、`entity_integrity.txt`、`constraints_transactions.txt`、`referential_integrity.txt`、`procedures_triggers.txt`、`queries_output.txt`、`final_state.txt`。
+- 第 1 棒交棒记录：[handoff-1.md](handoff-1.md)。
+- 阶段一的预检与数据生成证据仍保留在 [preflight.md](preflight.md) 和 [docs/evidence/phase1/](evidence/phase1/)；它们不是 S17—S20 的正式验收。
 
 ## 3. 重点验收判定标准
 
@@ -91,17 +98,17 @@
 
 | 交付物 | 计划位置 | 当前状态 |
 |---|---|---|
-| 建表、索引、视图、种子、查询、过程、触发器、DAC 脚本 | `db/` | 待实现 |
-| 种子 CSV 与导入接口 | `data/`、`backend/` | 待实现 |
+| 建表、索引、视图、种子、查询、过程、触发器、DAC 脚本 | `db/` | 01—05、07、08 已交付并通过 SQL 层核验；06 DAC、09 备份恢复仍待实现 |
+| 种子 CSV 与导入接口 | `data/`、`backend/` | CSV、CLI 导入和校验已完成；后端上传接口待 B 实现 |
 | SQL 备份恢复与客户端备份恢复脚本 | `scripts/` | 待实现 |
-| 并发、乐观锁、隔离级别实验 | `scripts/`、`db/04` | 待实现 |
+| 并发、乐观锁、隔离级别实验 | `scripts/`、`db/04` | 仅完成 SQL 层预约/幂等双连接烟测；完整实验待 B |
 | 需求、ER、数据字典、报告 | `docs/` | 需求/ER/数据字典已有设计稿，报告待写 |
 | 应用系统 | `backend/`、`frontend/` | 待实现 |
-| 第 1—4 棒交棒记录 | `docs/handoff-1.md`—`handoff-4.md` | 待按模板填写 |
-| 四套验收证据与演示材料 | `docs/`、`ppt/` | 待收集 |
+| 第 1—4 棒交棒记录 | `docs/handoff-1.md`—`handoff-4.md` | 第 1 棒已填写；第 2—4 棒待填写 |
+| 四套验收证据与演示材料 | `docs/`、`ppt/` | 阶段一/二 SQL 层证据已归档；应用、备份、DAC、报告、PPT 待补 |
 | 答辩 PPT | `ppt/` | 待制作 |
 | 后端/前端环境变量示例，无真实密钥 | `backend/.env.example`、`frontend/.env.example` | 已建立 |
-| 本地/共享/最终演示环境 | 见 `environment.md` | 本地环境约定已有，待实际预检 |
+| 本地/共享/最终演示环境 | 见 `environment.md` | 本地环境已实际预检通过；共享/最终演示环境待配置 |
 
 ## 5. 证据归档规范
 

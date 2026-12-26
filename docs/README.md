@@ -7,7 +7,7 @@
 - 推进方式：**A → B → C → D 四棒接力**，不按固定周数排。
 - 执行顺序和踩分点主责以 [project_order.md](project_order.md) 为准；每棒结束生成 `handoff-X.md`。
 - 每台电脑本地 MySQL 数据库名为 `bookcycle`；共享联调库和最终演示环境见 [environment.md](environment.md)。
-- 当前仓库还在第 1 棒 A 开始前的准备阶段，所有 21 个踩分点均为待实现。
+- 当前已完成阶段一初始数据和阶段二数据库层：16 张表、4 个视图、索引、3 个过程、4 个触发器及 CSV 导入均已在本机验证。应用层、正式权限与备份恢复、报告、PPT 仍待后续棒次；S17—S20 未标记为完成。
 
 ## 建议阅读顺序
 
@@ -34,6 +34,9 @@
 | [division.md](division.md) | 四棒职责、复核矩阵、交接规则和 Git 约定 | 全组 |
 | [acceptance.md](acceptance.md) | 21 个踩分点的证据、责任人和状态 | D 汇总，全组更新 |
 | [handoff-template.md](handoff-template.md) | 第 1—4 棒交棒记录的统一模板 | 每棒执行人填写 |
+| [verification.md](verification.md) | 阶段二 SQL 层的导入、视图、索引、完整性、过程/触发器验证记录 | A 提供，D 复核 |
+| [handoff-1.md](handoff-1.md) | 第 1 棒 A 的交棒说明、复跑命令与依赖 | A 主责 |
+| [preflight.md](preflight.md) | 阶段一 D 的环境、临时库四项预检与数据生成验证 | D 主责 |
 | `assets/` | ER 图片、界面截图和验收截图 | 各模块负责人 |
 
 ## 维护约定

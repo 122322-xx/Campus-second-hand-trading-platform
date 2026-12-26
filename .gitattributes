@@ -1,0 +1,7 @@
+# Keep database seed files byte-stable across Windows and Linux checkouts.
+*.csv text eol=lf
+*.sql text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
+*.md text eol=lf
+*.json text eol=lf

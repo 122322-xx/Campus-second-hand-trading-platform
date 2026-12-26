@@ -1,0 +1,31 @@
+﻿Generator reproducibility and field validation
+Executed: 2026-12-26
+Command: python scripts/generate_demo_data.py --output-dir <temp ignored dir> --env-file backend/.env
+First output directory: data/
+Second output directory: backups/preflight/repro_data/ (git-ignored, removed after comparison)
+
+Generated 10 CSV files in D:\git\数据库实验\大作业\Campus-second-hand-trading-platform\backups\preflight\repro_data
+  books.csv: 320 rows
+  categories.csv: 10 rows
+  courses.csv: 25 rows
+  favorites.csv: 1100 rows
+  listing_photos.csv: 525 rows
+  listings.csv: 900 rows
+  orders.csv: 725 rows
+  reviews.csv: 240 rows
+  students.csv: 240 rows
+  user_roles.csv: 243 rows
+Demo password: BookCycle@2026 (synthetic accounts only)
+Manifest: D:\git\数据库实验\大作业\Campus-second-hand-trading-platform\backups\preflight\repro_data\demo_manifest.json
+second_generation_exit=0
+books.csv: IDENTICAL
+categories.csv: IDENTICAL
+courses.csv: IDENTICAL
+favorites.csv: IDENTICAL
+listing_photos.csv: IDENTICAL
+listings.csv: IDENTICAL
+orders.csv: IDENTICAL
+reviews.csv: IDENTICAL
+students.csv: IDENTICAL
+user_roles.csv: IDENTICAL
+all_files_identical=True

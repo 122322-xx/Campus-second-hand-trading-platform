@@ -1,0 +1,319 @@
+SQL-layer procedure / trigger verification
+Executed: 2026-12-26 on local bookcycle; data restored by scripts/import_csv.py afterward
+
+### Initial snapshot
+SQL:
+SELECT (SELECT COUNT(*) FROM trade_order) AS orders, (SELECT COUNT(*) FROM order_event) AS events, (SELECT COUNT(*) FROM review) AS reviews, (SELECT COUNT(*) FROM operation_audit) AS audit_rows;
++--------+--------+---------+------------+
+| orders | events | reviews | audit_rows |
++--------+--------+---------+------------+
+|    725 |    725 |     240 |          0 |
++--------+--------+---------+------------+
+[mysql exit 0]
+
+### 1. claim an AVAILABLE listing (listing 26, buyer 4)
+SQL:
+USE bookcycle;
+CALL sp_claim_listing(26, 4, 'sql-test-claim-26-a');
+SELECT order_id, listing_id, buyer_id, seller_id, status, active_listing_id, idempotency_key FROM trade_order WHERE idempotency_key='sql-test-claim-26-a';
+SELECT listing_id, status, version FROM listing WHERE listing_id=26;
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status   | version | replayed |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+|      727 | BC00102225895548256257 |         26 |        4 |       128 |  11.03 | RESERVED |       0 |        0 |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
++----------+------------+----------+-----------+----------+-------------------+---------------------+
+| order_id | listing_id | buyer_id | seller_id | status   | active_listing_id | idempotency_key     |
++----------+------------+----------+-----------+----------+-------------------+---------------------+
+|      727 |         26 |        4 |       128 | RESERVED |                26 | sql-test-claim-26-a |
++----------+------------+----------+-----------+----------+-------------------+---------------------+
++------------+----------+---------+
+| listing_id | status   | version |
++------------+----------+---------+
+|         26 | RESERVED |       5 |
++------------+----------+---------+
+[mysql exit 0]
+
+### 2. exact idempotent retry returns the same order
+SQL:
+USE bookcycle;
+CALL sp_claim_listing(26, 4, 'sql-test-claim-26-a');
+SELECT COUNT(*) AS orders_total_after_retry, (SELECT COUNT(*) FROM trade_order WHERE idempotency_key='sql-test-claim-26-a') AS rows_for_key FROM trade_order;
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status   | version | replayed |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+|      727 | BC00102225895548256257 |         26 |        4 |       128 |  11.03 | RESERVED |       0 |        1 |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
++--------------------------+--------------+
+| orders_total_after_retry | rows_for_key |
++--------------------------+--------------+
+|                      726 |            1 |
++--------------------------+--------------+
+[mysql exit 0]
+
+### 3. same key + different buyer is rejected
+SQL:
+USE bookcycle;
+CALL sp_claim_listing(26, 5, 'sql-test-claim-26-a');
+ERROR 1644 (45000) at line 2: IDEMPOTENCY_KEY_CONFLICT
+[mysql exit 1]
+
+### 4. different key on the already-reserved listing is rejected
+SQL:
+USE bookcycle;
+CALL sp_claim_listing(26, 5, 'sql-test-claim-26-b');
+ERROR 1644 (45000) at line 2: LISTING_NOT_AVAILABLE
+[mysql exit 1]
+
+### 5. buyer cannot confirm own reservation; state is unchanged
+SQL:
+USE bookcycle;
+CALL sp_change_order_status(727, 'CONFIRM', 4);
+SELECT status FROM trade_order WHERE order_id=727;
+SELECT status FROM listing WHERE listing_id=26;
+ERROR 1644 (45000) at line 2: ONLY_SELLER_CAN_CONFIRM
+[mysql exit 1]
+
+### 6. seller confirms, then completes; listing follows
+SQL:
+USE bookcycle;
+CALL sp_change_order_status(727, 'CONFIRM', 128);
+SELECT listing_id, status, version FROM listing WHERE listing_id=26;
+CALL sp_change_order_status(727, 'COMPLETE', 128);
+SELECT listing_id, status, version FROM listing WHERE listing_id=26;
+SELECT order_id, status, version FROM trade_order WHERE order_id=727;
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status    | version | updated_at          |
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
+|      727 | BC00102225895548256257 |         26 |        4 |       128 |  11.03 | CONFIRMED |       1 | 2026-12-26 16:28:02 |
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
++------------+-----------+---------+
+| listing_id | status    | version |
++------------+-----------+---------+
+|         26 | CONFIRMED |       6 |
++------------+-----------+---------+
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status    | version | updated_at          |
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
+|      727 | BC00102225895548256257 |         26 |        4 |       128 |  11.03 | COMPLETED |       2 | 2026-12-26 16:28:02 |
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
++------------+-----------+---------+
+| listing_id | status    | version |
++------------+-----------+---------+
+|         26 | COMPLETED |       7 |
++------------+-----------+---------+
++----------+-----------+---------+
+| order_id | status    | version |
++----------+-----------+---------+
+|      727 | COMPLETED |       2 |
++----------+-----------+---------+
+[mysql exit 0]
+
+### 7. COMPLETED order is terminal
+SQL:
+USE bookcycle;
+CALL sp_change_order_status(727, 'COMPLETE', 128);
+ERROR 1644 (45000) at line 2: INVALID_ORDER_TRANSITION
+[mysql exit 1]
+
+### 8. order_event captured insert, CONFIRM and COMPLETE
+SQL:
+SELECT event_id, order_id, old_status, new_status, operator_id, reason FROM order_event WHERE order_id=727 ORDER BY event_id;
++----------+----------+------------+------------+-------------+----------------+
+| event_id | order_id | old_status | new_status | operator_id | reason         |
++----------+----------+------------+------------+-------------+----------------+
+|     2177 |      727 | NULL       | RESERVED   |           4 | ORDER_CREATED  |
+|     2178 |      727 | RESERVED   | CONFIRMED  |         128 | STATUS_CHANGED |
+|     2179 |      727 | CONFIRMED  | COMPLETED  |         128 | STATUS_CHANGED |
++----------+----------+------------+------------+-------------+----------------+
+[mysql exit 0]
+
+### 9. reserve listing 14, then cancel as buyer
+SQL:
+USE bookcycle;
+CALL sp_claim_listing(14, 1, 'sql-test-cancel-14-a');
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status   | version | replayed |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+|      728 | BC00102225895548256258 |         14 |        1 |        20 |  66.47 | RESERVED |       0 |        0 |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+[mysql exit 0]
+
+### 10. cancel releases the listing and permits a new buyer
+SQL:
+USE bookcycle;
+CALL sp_change_order_status(728, 'CANCEL', 1);
+SELECT listing_id, status, version FROM listing WHERE listing_id=14;
+SELECT order_id, old_status, new_status, operator_id, reason FROM order_event WHERE order_id=728 ORDER BY event_id;
+CALL sp_claim_listing(14, 2, 'sql-test-cancel-14-b');
+SELECT listing_id, status, version FROM listing WHERE listing_id=14;
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status    | version | updated_at          |
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
+|      728 | BC00102225895548256258 |         14 |        1 |        20 |  66.47 | CANCELLED |       1 | 2026-12-26 16:28:02 |
++----------+------------------------+------------+----------+-----------+--------+-----------+---------+---------------------+
++------------+-----------+---------+
+| listing_id | status    | version |
++------------+-----------+---------+
+|         14 | AVAILABLE |       5 |
++------------+-----------+---------+
++----------+------------+------------+-------------+----------------+
+| order_id | old_status | new_status | operator_id | reason         |
++----------+------------+------------+-------------+----------------+
+|      728 | NULL       | RESERVED   |           1 | ORDER_CREATED  |
+|      728 | RESERVED   | CANCELLED  |           1 | STATUS_CHANGED |
++----------+------------+------------+-------------+----------------+
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status   | version | replayed |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+|      729 | BC00102225895548256259 |         14 |        2 |        20 |  66.47 | RESERVED |       0 |        0 |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
++------------+----------+---------+
+| listing_id | status   | version |
++------------+----------+---------+
+|         14 | RESERVED |       6 |
++------------+----------+---------+
+[mysql exit 0]
+
+### 11. sp_expire_reservations with a past cutoff expires zero rows
+SQL:
+USE bookcycle;
+CALL sp_expire_reservations('2000-01-01 00:00:00');
++----------------+
+| expired_orders |
++----------------+
+|              0 |
++----------------+
+[mysql exit 0]
+
+### 12. price audit trigger fires inside a transaction and rolls back
+SQL:
+USE bookcycle;
+START TRANSACTION;
+SET @app_user_id=1;
+UPDATE listing SET sale_price=ROUND(sale_price-0.50,2), version=version+1 WHERE listing_id=17 AND status='AVAILABLE';
+SELECT audit_id, action, object_type, object_id, JSON_UNQUOTE(JSON_EXTRACT(detail_json, '$.old_price')) AS old_price, JSON_UNQUOTE(JSON_EXTRACT(detail_json, '$.new_price')) AS new_price FROM operation_audit WHERE object_type='LISTING' AND object_id=17 ORDER BY audit_id;
+ROLLBACK;
+SELECT COUNT(*) AS audit_rows_after_rollback FROM operation_audit;
+SELECT listing_id, sale_price, version FROM listing WHERE listing_id=17;
++----------+--------------+-------------+-----------+-----------+-----------+
+| audit_id | action       | object_type | object_id | old_price | new_price |
++----------+--------------+-------------+-----------+-----------+-----------+
+|        5 | PRICE_CHANGE | LISTING     |        17 | 25.68     | 25.18     |
++----------+--------------+-------------+-----------+-----------+-----------+
++---------------------------+
+| audit_rows_after_rollback |
++---------------------------+
+|                         0 |
++---------------------------+
++------------+------------+---------+
+| listing_id | sale_price | version |
++------------+------------+---------+
+|         17 |      25.68 |       4 |
++------------+------------+---------+
+[mysql exit 0]
+
+### 13. price change on a non-AVAILABLE listing is rejected by trigger
+SQL:
+USE bookcycle;
+SET @app_user_id=1;
+UPDATE listing SET sale_price = ROUND(sale_price - 0.01,2) WHERE listing_id=26;
+ERROR 1644 (45000) at line 3: PRICE_CHANGE_ONLY_AVAILABLE
+[mysql exit 1]
+
+### 14. review requires a COMPLETED order
+SQL:
+USE bookcycle;
+INSERT INTO review (order_id, reviewer_id, reviewee_id, rating, content)
+SELECT order_id, buyer_id, seller_id, 5, 'invalid review for reserved order' FROM trade_order WHERE order_id=4;
+ERROR 1644 (45000) at line 2: REVIEW_REQUIRES_COMPLETED_ORDER
+[mysql exit 1]
+
+### 15. review participants must match the order
+SQL:
+USE bookcycle;
+INSERT INTO review (order_id, reviewer_id, reviewee_id, rating, content)
+VALUES (727, 5, 128, 5, 'invalid reviewer');
+ERROR 1644 (45000) at line 2: REVIEW_PARTICIPANTS_MUST_MATCH_ORDER
+[mysql exit 1]
+
+### 16. valid review for completed order is accepted
+SQL:
+USE bookcycle;
+INSERT INTO review (order_id, reviewer_id, reviewee_id, rating, content)
+VALUES (727, 4, 128, 5, 'SQL-layer review trigger test');
+SELECT review_id, order_id, reviewer_id, reviewee_id, rating, content FROM review WHERE order_id=727;
++-----------+----------+-------------+-------------+--------+-------------------------------+
+| review_id | order_id | reviewer_id | reviewee_id | rating | content                       |
++-----------+----------+-------------+-------------+--------+-------------------------------+
+|       241 |      727 |           4 |         128 |      5 | SQL-layer review trigger test |
++-----------+----------+-------------+-------------+--------+-------------------------------+
+[mysql exit 0]
+
+### 17. two different buyers race for AVAILABLE listing 21
+process 1: exit=0
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status   | version | replayed |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+|      730 | BC00102225895548256260 |         21 |        1 |        81 |  21.09 | RESERVED |       0 |        0 |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+process 2: exit=1
+
+ERROR 1644 (45000) at line 1: LISTING_NOT_AVAILABLE
+
+### 18. race leaves exactly one active order
+SQL:
+SELECT listing_id, status, version FROM listing WHERE listing_id=21;
+SELECT listing_id, COUNT(*) AS active_orders, MIN(order_id) AS winning_order_id FROM trade_order WHERE listing_id=21 AND status IN ('RESERVED','CONFIRMED','COMPLETED') GROUP BY listing_id;
++------------+----------+---------+
+| listing_id | status   | version |
++------------+----------+---------+
+|         21 | RESERVED |       4 |
++------------+----------+---------+
++------------+---------------+------------------+
+| listing_id | active_orders | winning_order_id |
++------------+---------------+------------------+
+|         21 |             1 |              730 |
++------------+---------------+------------------+
+[mysql exit 0]
+
+### 19. two identical requests race for listing 22
+process 1: exit=0
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status   | version | replayed |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+|      731 | BC00102225895548256261 |         22 |        1 |        40 |  78.85 | RESERVED |       0 |        1 |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+process 2: exit=0
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+| order_id | order_no               | listing_id | buyer_id | seller_id | amount | status   | version | replayed |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+|      731 | BC00102225895548256261 |         22 |        1 |        40 |  78.85 | RESERVED |       0 |        0 |
++----------+------------------------+------------+----------+-----------+--------+----------+---------+----------+
+
+### 20. identical-key race returns one order
+SQL:
+SELECT COUNT(*) AS rows_for_key, MIN(order_id) AS order_id FROM trade_order WHERE idempotency_key='sql-race-same-key-22';
+SELECT listing_id, status FROM listing WHERE listing_id=22;
++--------------+----------+
+| rows_for_key | order_id |
++--------------+----------+
+|            1 |      731 |
++--------------+----------+
++------------+----------+
+| listing_id | status   |
++------------+----------+
+|         22 | RESERVED |
++------------+----------+
+[mysql exit 0]
+
+All SQL-layer procedure/trigger assertions passed.
+
+Post-test reset check
+Executed after rerunning scripts/import_csv.py: seed data restored; test rows absent; local_infile restored.
+
++--------+--------+---------+------------+-------------------+------------------+----------------------+-------------------------+-----------------------+---------------------+
+| orders | events | reviews | audit_rows | listing_26_status | listing_26_price | leftover_test_orders | leftover_probe_listings | leftover_probe_photos | global_local_infile |
++--------+--------+---------+------------+-------------------+------------------+----------------------+-------------------------+-----------------------+---------------------+
+|    725 |    725 |     240 |          0 | AVAILABLE         |            11.03 |                    0 |                       0 |                     0 |                   0 |
++--------+--------+---------+------------+-------------------+------------------+----------------------+-------------------------+-----------------------+---------------------+

@@ -1,0 +1,7 @@
+Checked synthetic student rows: 240
+Argon2id password verification passed: 240
+AES-GCM decrypt + synthetic-number match passed: 240
+HMAC-SHA256 fingerprint match passed: 240
+Plaintext synthetic phone numbers present in students.csv: 0
+Local key values present in data/: 0
+Generated column active_listing_id in orders.csv header: False
