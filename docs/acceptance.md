@@ -154,4 +154,4 @@
 - [x] 报告中的分工与 [division.md](division.md) 和 [project_order.md](project_order.md) 一致。
 - [x] 所有链接、截图和脚本路径在最终提交前已检查。
 
-> 未勾选项为需小组现场确认或非阻塞限制：成员姓名/答辩排练由小组补充；其他三台机器的本地重建与录屏不在本机 D 交付证据内。AI real 已在本机用真实 DeepSeek provider 成功联调，详见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。其余边界见 [handoff-4.md](handoff-4.md) 第“关键约束、遗留与交接说明”节。
+> 未勾选项为需小组现场确认或非阻塞限制：成员实名已写入分工表、报告和 PPT（A 吴小龙、B 孙明杰、C 袁毅、D 颜福洪），现场互相讲解与答辩排练由小组完成；其他三台机器的本地重建与录屏不在本机 D 交付证据内。AI real 已在本机用真实 DeepSeek provider 成功联调，详见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。其余边界见 [handoff-4.md](handoff-4.md) 第“关键约束、遗留与交接说明”节。
