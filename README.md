@@ -5,7 +5,7 @@
 
 ## 当前状态
 
-A 的数据库与 B 的 FastAPI 后端已在各自本机验证。C 接入前请先看 [第 2 棒交接](docs/handoff-2.md)、[接口手册](docs/api.md) 和 [启动命令](backend/README.md)。
+A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。C 的验证、demo 步骤和已知问题见 [第 3 棒交接](docs/handoff-3.md)；启动前端请看 [frontend/README.md](frontend/README.md)。
 
 - [x] 仓库目录结构
 - [x] 需求规格说明
@@ -20,12 +20,12 @@ A 的数据库与 B 的 FastAPI 后端已在各自本机验证。C 接入前请�
 - [x] 阶段一：`scripts/check_env.ps1`、`scripts/generate_demo_data.py`、10 个种子 CSV、预检与验证证据（[预检记录](docs/preflight.md)）
 - [x] 第 1 棒 A：建库、约束、索引、视图、种子数据、基础查询、交棒记录（[阶段二验证](docs/verification.md)、[handoff-1](docs/handoff-1.md)）
 - [x] B 的认证、挂牌、订单、评价、手机号保护、管理员导入、统计和并发实验已通过本机测试
-- [ ] AI 估价按组内安排单独接入
-- [ ] 第 3 棒 C：前端主流程、查询/统计页、验收中心与演示
+- [x] 第 3 棒 C：Vue 3 前端主流程、S3/S6 查询与统计页、AI 估价页、验收中心、并发演示和 CSV 导入
+- [x] AI 估价的 `/api/ai/price-advice` 接口已补齐（mock/real、规则回退、`ai_advice` 留痕）
 - [ ] 第 4 棒 D：DCL、备份恢复、测试证据、报告与 PPT
 - [ ] 报告、PPT 与答辩材料
 
-> S2、S15、S16、S21 的后端证据见 [阶段三输出](docs/evidence/phase3/)。页面、正式权限和备份恢复仍待联调及验收，详见 [验收对照表](docs/acceptance.md)。
+> S2、S15、S16、S21 的后端证据见 [阶段三输出](docs/evidence/phase3/)；C 的页面证据、界面截图与走查记录见 [第 3 棒交接](docs/handoff-3.md) 和 [阶段四证据](docs/evidence/phase4/)。S17—S20 的正式权限、备份恢复、报告与 PPT 仍待 D。
 
 ## 四棒接力
 
@@ -68,7 +68,7 @@ A 的数据库与 B 的 FastAPI 后端已在各自本机验证。C 接入前请�
 - 当前各成员使用各自的本机数据库联调。最终答辩可用一台电脑同时运行 MySQL、FastAPI 和构建后的前端。
 - 后端配置放在本机 `backend/.env`，从 [backend/.env.example](backend/.env.example) 复制；该文件已被 Git 忽略。
 - 前端只提交公开示例 [frontend/.env.example](frontend/.env.example)，真实配置放本机 `frontend/.env.local`，其中只能出现 API 地址等可公开信息。
-- AI 估价待单独接入。密钥仅保存在后端本机配置。
+- AI 估价默认 `AI_MODE=mock`；`real` 模式需要在本机后端配置 `LLM_API_BASE`、`LLM_API_KEY`、`LLM_MODEL`，密钥只保存在后端本机配置，前端不接触 key。
 - 仓库不提交任何真实 `.env`、数据库密码、AI key、备份导出文件或含个人信息的截图。
 
 完整说明见 [本地 MySQL 与 AI 密钥环境说明](docs/environment.md)。
@@ -80,12 +80,12 @@ A 的数据库与 B 的 FastAPI 后端已在各自本机验证。C 接入前请�
 ├── backend/                 FastAPI 业务接口与集成测试
 │   ├── .env.example         后端环境变量示例（可提交）
 │   └── .env                 本机真实配置（不提交）
-├── frontend/                Vue 3 前端（待实现）
+├── frontend/                Vue 3 + Vite 前端（已实现，npm run build 通过）
 │   └── .env.example         前端公开配置示例
 ├── db/                      已实现 01—05、07、08；06 DCL、09 备份恢复待 D
 ├── data/                    D 生成的 10 个 CSV、manifest 与数据说明；已导入验证
-├── scripts/                 环境预检、数据生成、CSV 导入；备份/并发/权限脚本待后续
-├── docs/                    设计文档、验收对照、预检/验证证据、handoff-1
+├── scripts/                 环境预检、数据生成、CSV 导入、并发/事务实验；备份/权限脚本待 D
+├── docs/                    设计文档、验收对照、阶段一至四证据、handoff-1/2/3
 ├── ppt/                     15 分钟答辩 PPT（待实现）
 ├── .gitignore
 └── README.md
@@ -103,10 +103,12 @@ A 的数据库与 B 的 FastAPI 后端已在各自本机验证。C 接入前请�
 | [数据字典](docs/data_dictionary.md) | 表、字段、类型、主外键、索引、视图、存储过程与触发器设计 |
 | [四人分工](docs/division.md) | 四棒角色、交付物、复核矩阵、交接规则和 Git 协作约定 |
 | [S1—S21 验收对照](docs/acceptance.md) | 每个踩分点的计划证据、责任角色和当前状态 |
+| [第 2 棒交接](docs/handoff-2.md) | B 的后端、并发、测试账号和接口联调说明 |
+| [第 3 棒交接](docs/handoff-3.md) | C 的前端、AI 页面、验收中心、demo 步骤、截图位置与已知问题 |
 | [交棒记录模板](docs/handoff-template.md) | 每棒结束时填写启动方式、验证命令、已通过测试和遗留问题 |
 | [文档索引](docs/README.md) | 按阅读顺序整理全部设计文档 |
 
-## 技术栈（计划）
+## 技术栈
 
 | 层级 | 选型 |
 |---|---|
@@ -148,6 +150,6 @@ A 的数据库与 B 的 FastAPI 后端已在各自本机验证。C 接入前请�
 ## 下一步
 
 1. 向任课教师确认四人组是否允许，并确定答辩安排。
-2. A 复核 [04 号存储过程](db/04_procedures.sql) 的确认截止时间与过期计数。C 按 [handoff-2](docs/handoff-2.md) 在本机复跑后接入接口。
-3. C 优先联调主流程、视图查询、统计和验收页面，使用 [后端接口](docs/api.md) 的真实数据。AI 页面等估价接口就绪。
-4. D 的正式 DCL、SQL/客户端备份、恢复演练、报告与 PPT 仍待 B/C 的接口和页面就绪后推进；阶段一的临时库预检不等于 S17—S20 正式验收。继续按 [四棒接力顺序表](docs/project_order.md) 与 [验收证据](docs/acceptance.md) 补齐证据。
+2. C 的前端、S3/S6 页面、AI 估价、验收中心和并发演示已经接通真实接口；D 接手前先按 [handoff-3](docs/handoff-3.md) 复跑 `pytest` 与 `npm run build`。
+3. D 按 [四棒接力顺序表](docs/project_order.md) 完成正式 DCL、SQL/客户端备份恢复、定时任务、报告与 PPT；验收中心的备份按钮已保留入口，待 D 接入后端接口。
+4. 阶段一的临时库预检不等于 S17—S20 正式验收；D 继续按 [验收证据](docs/acceptance.md) 补齐证据。

@@ -1,0 +1,32 @@
+C 验证记录（2026-12-26，Windows）
+运行环境：Python 3.13.14；Node 22.24.0；MySQL 8.0.46（本机隔离库 127.0.0.1:3307）；FastAPI 0.168.5；Pydantic 2.14.4。
+
+1) 后端依赖检查
+命令：backend\.venv\Scripts\python.exe -m pip check
+结果：No broken requirements found.
+
+2) 后端测试
+命令：backend\.venv\Scripts\python.exe -m pytest backend\tests -q
+结果：9 passed in 6.00s
+覆盖：真实 HTTP + MySQL 的认证、挂牌、交易、触发器、导入、AI mock 估价与 ai_advice 留痕、real provider 不可达时的规则回退。
+
+3) B 的并发/事务脚本复跑
+concurrency_claim.py：PASS: concurrent claims and idempotency
+  - 不同买家：一个 409 LISTING_NOT_AVAILABLE，一个 200；挂牌 RESERVED，1 个订单、1 个事件。
+  - 同键重试：两次 200，同一 order_id，一真一假 replayed；最终 1 个订单。
+optimistic_lock_demo.py：PASS: optimistic locking and price audit
+  - 同版本两次改价：一个 200，一个 409 VERSION_CONFLICT；版本 0 → 1，仅一条含前后金额的审计。
+isolation_demo.py：PASS: four READ COMMITTED experiments and READ UNCOMMITTED control
+  - 丢失更新、阻止脏读、不可重复读、幻读四组及只修改 T10 会话隔离级别的对照均有输出。
+
+4) Q9 数据完整性检查（db/08_queries.sql）
+active_order_conflict      0
+listing_status_mismatch    0
+review_order_mismatch      0
+
+5) 前端生产构建
+命令（frontend 目录）：npm.cmd run build
+工具：vite v8.4.6
+结果：built in 1.22s；构建成功，仅有 >500 kB chunk 体积提示。
+
+说明：以上测试和并发脚本使用真实演示数据库；并发脚本用随机标记清理自己的测试挂牌。浏览器走查另外创建了真实订单、挂牌、收藏、AI 留痕和审计，因此当前本机演示库不是纯净基线；页面走查见 ui-verification.md。
