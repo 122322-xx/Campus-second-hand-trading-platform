@@ -223,7 +223,7 @@
           <li>
             <span>02</span>
             <strong>聚合 + 模型</strong>
-            <p>计算中位数、四分位区间、均值和极值；mock 用规则，real 调用兼容接口。</p>
+            <p>计算中位数、四分位区间、均值和极值；mock 用规则，real 调用 DeepSeek 或兼容接口。</p>
           </li>
           <li>
             <span>03</span>
@@ -283,7 +283,10 @@ const basisLabels = {
 const basisLabel = computed(() => basisLabels[result.value?.samples?.basis] || '近 180 天公开样本')
 const modeLabel = computed(() => {
   if (!result.value) return ''
-  if (result.value.mode === 'real') return result.value.fallback ? '真实模型 · 已回退' : '真实模型'
+  if (result.value.mode === 'real') {
+    if (result.value.fallback) return '真实模型 · 已回退'
+    return result.value.provider === 'deepseek' ? 'DeepSeek 在线模型' : '真实模型'
+  }
   return 'Mock 模式'
 })
 const confidencePercent = computed(() => {

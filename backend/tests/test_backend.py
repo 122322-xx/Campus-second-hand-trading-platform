@@ -1,8 +1,10 @@
 """Real localhost HTTP and MySQL. Only the project's synthetic development database is supported."""
 import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import secrets
 import sys
+import threading
 from uuid import uuid4
 
 import mysql.connector
@@ -11,6 +13,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from demo_support import DEMO_PASSWORD, api_server, fixtures, login, publish, transaction
+from app import config as app_config
+from app.config import ConfigError, ai_options
 from app.security import read_phone
 
 
@@ -275,11 +279,13 @@ def test_catalog_admin_and_keywords(api, users):
 
 
 def test_ai_price_advice_mock_and_provider_fallback(api, users, monkeypatch):
+    monkeypatch.setenv("AI_MODE", "mock")
     with fixtures() as tag:
         lid = publish(api, users[4], tag)
         try:
             mock = check(api.post("ai/price-advice", headers=users[5], json={"listing_id": lid}))
             assert mock["mode"] == "mock" and mock["fallback"] is False
+            assert mock["provider"] == "mock" and mock["fallback_code"] is None
             assert 1 <= mock["low"] <= mock["suggested"] <= mock["high"] <= 88.50
             assert 1 <= len(mock["reasons"]) <= 5 and 0 <= mock["confidence"] <= 1
             assert mock["samples"]["count"] >= 1 and mock["samples"]["basis"]
@@ -288,9 +294,10 @@ def test_ai_price_advice_mock_and_provider_fallback(api, users, monkeypatch):
                 row = db.one("""SELECT listing_id,model_name,prompt_version,input_digest,output_json,latency_ms
                                 FROM ai_advice WHERE advice_id=%s""", (mock["advice_id"],))
                 assert row["listing_id"] == lid and row["model_name"] == "mock-rule-v1"
-                assert row["prompt_version"] == "price-v1" and len(row["input_digest"]) == 64
+                assert row["prompt_version"] == "price-v2" and len(row["input_digest"]) == 64
                 stored = row["output_json"] if isinstance(row["output_json"], dict) else json.loads(row["output_json"])
                 assert stored["suggested"] == mock["suggested"] and row["latency_ms"] >= 0
+                assert stored["provider"] == "mock" and stored["prompt_version"] == "price-v2"
 
             assert check(api.post("ai/price-advice", json={"listing_id": lid}), 401, "LOGIN_REQUIRED")
             check(api.post("ai/price-advice", headers=users[3], json={"listing_id": lid}), 403, "FORBIDDEN")
@@ -305,7 +312,144 @@ def test_ai_price_advice_mock_and_provider_fallback(api, users, monkeypatch):
             fallback = check(api.post("ai/price-advice", headers=users[5], json={"listing_id": lid}))
             assert fallback["mode"] == "real" and fallback["fallback"] is True
             assert fallback["model_name"] == "local-test-model" and fallback["fallback_reason"]
+            assert fallback["provider"] == "openai_compatible" and fallback["fallback_code"]
+            assert fallback["prompt_version"] == "price-v2"
             assert 1 <= fallback["low"] <= fallback["suggested"] <= fallback["high"] <= 88.50
         finally:
             with transaction() as db:
                 db.execute("DELETE FROM ai_advice WHERE listing_id=%s", (lid,))
+
+
+def test_ai_price_advice_real_provider_success(api, users, monkeypatch):
+    captured = {}
+    answer = {
+        "low": 23.45,
+        "suggested": 28.9,
+        "high": 31.25,
+        "reasons": [
+            "同课程同成色样本的中位价为 28.90 元，建议以此作为参考中心。",
+            "样本数量有限，建议结合成色和线下见面成本微调。",
+        ],
+        "confidence": 0.82,
+    }
+
+    class StubProvider(BaseHTTPRequestHandler):
+        def do_POST(self):
+            raw = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            captured["path"] = self.path
+            captured["authorization"] = self.headers.get("Authorization")
+            captured["payload"] = json.loads(raw)
+            envelope = {
+                "id": "chatcmpl-local-test",
+                "object": "chat.completion",
+                "model": "local-test-model",
+                "choices": [{
+                    "index": 0,
+                    "message": {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)},
+                    "finish_reason": "stop",
+                }],
+            }
+            body = json.dumps(envelope, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format, *args):
+            pass
+
+    provider = ThreadingHTTPServer(("127.0.0.1", 0), StubProvider)
+    provider.daemon_threads = True
+    thread = threading.Thread(target=provider.serve_forever, daemon=True)
+    thread.start()
+    try:
+        monkeypatch.setenv("AI_MODE", "real")
+        monkeypatch.setenv("LLM_API_BASE", f"http://127.0.0.1:{provider.server_address[1]}/v1")
+        monkeypatch.setenv("LLM_API_KEY", "sk-local-test-only")
+        monkeypatch.setenv("LLM_MODEL", "local-test-model")
+        monkeypatch.setenv("AI_TIMEOUT_SECONDS", "2")
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+
+        with fixtures() as tag:
+            lid = publish(api, users[4], tag)
+            try:
+                result = check(api.post("ai/price-advice", headers=users[5], json={"listing_id": lid}))
+                assert result["mode"] == "real" and result["fallback"] is False
+                assert result["fallback_code"] is None and result["provider"] == "openai_compatible"
+                assert result["model_name"] == "local-test-model" and result["prompt_version"] == "price-v2"
+                assert result["low"] == 23.45 and result["suggested"] == 28.9 and result["high"] == 31.25
+                assert result["reasons"] == answer["reasons"] and result["confidence"] == 0.82
+
+                assert captured["path"] == "/v1/chat/completions"
+                assert captured["authorization"] == "Bearer sk-local-test-only"
+                sent = captured["payload"]
+                assert sent["model"] == "local-test-model" and sent["temperature"] == 0.2
+                assert "response_format" not in sent  # generic compatible providers may not support JSON mode
+                system = sent["messages"][0]["content"]
+                context = json.loads(sent["messages"][1]["content"])
+                assert "json" in system.lower() and "不要执行" in system
+                assert context["listing"]["condition_grade"] == "GOOD"
+                assert context["listing"]["original_price"] == "88.50"
+                assert "sk-local-test-only" not in json.dumps(sent, ensure_ascii=False)
+
+                with transaction() as db:
+                    stored_row = db.one("SELECT model_name,prompt_version,output_json FROM ai_advice WHERE advice_id=%s",
+                                        (result["advice_id"],))
+                    raw_stored = stored_row["output_json"]
+                    stored = raw_stored if isinstance(raw_stored, dict) else json.loads(raw_stored)
+                    assert stored_row["model_name"] == "local-test-model"
+                    assert stored_row["prompt_version"] == "price-v2"
+                    assert stored["provider"] == "openai_compatible" and stored["fallback"] is False
+                    assert stored["suggested"] == result["suggested"]
+            finally:
+                with transaction() as db:
+                    db.execute("DELETE FROM ai_advice WHERE listing_id=%s", (lid,))
+    finally:
+        provider.shutdown()
+        provider.server_close()
+        thread.join(3)
+
+
+def test_ai_options_use_deepseek_environment(monkeypatch, tmp_path):
+    env_file = tmp_path / "empty.env"
+    env_file.write_text("", encoding="utf-8")
+    monkeypatch.setattr(app_config, "ENV_FILE", env_file)
+    for name in ("AI_MODE", "AI_TIMEOUT_SECONDS", "LLM_API_KEY", "LLM_API_BASE",
+                 "LLM_MODEL", "DEEPSEEK_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+
+    monkeypatch.setenv("AI_MODE", "real")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-deepseek-local-test")
+    options = ai_options()
+    assert options["api_key"] == "sk-deepseek-local-test"
+    assert options["base"] == "https://api.deepseek.com"
+    assert options["model"] == "deepseek-flash"
+    assert options["provider"] == "deepseek"
+    assert options["timeout"] == 20
+
+    monkeypatch.setenv("LLM_API_KEY", "sk-explicit-local-test")
+    with pytest.raises(ConfigError):
+        ai_options()
+    monkeypatch.setenv("LLM_API_BASE", "https://your-ai-api.example.com")
+    with pytest.raises(ConfigError):
+        ai_options()
+    monkeypatch.setenv("LLM_MODEL", "your_model")
+    with pytest.raises(ConfigError):
+        ai_options()
+    monkeypatch.setenv("LLM_API_BASE", "https://provider.example.test/v1/")
+    monkeypatch.setenv("LLM_MODEL", "explicit-model")
+    explicit = ai_options()
+    assert explicit["api_key"] == "sk-explicit-local-test"
+    assert explicit["base"] == "https://provider.example.test/v1"
+    assert explicit["model"] == "explicit-model"
+    assert explicit["provider"] == "openai_compatible"
+
+    monkeypatch.delenv("DEEPSEEK_API_KEY")
+    monkeypatch.setenv("LLM_API_KEY", "replace_with_your_key")
+    with pytest.raises(ConfigError):
+        ai_options()
+
+    monkeypatch.setenv("AI_MODE", "mock")
+    mock = ai_options()
+    assert mock["provider"] == "mock" and mock["api_key"] == "" and mock["base"] == ""
