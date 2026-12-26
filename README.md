@@ -5,7 +5,7 @@
 
 ## 当前状态
 
-本仓库目前完成了**项目骨架和设计文档**，业务代码与 SQL 脚本尚未实现。当前阶段为第 1 棒 A 开始前的准备状态。
+本仓库目前完成了**项目骨架、设计文档，以及阶段一的初始数据与环境预检**。SQL 业务脚本尚未实现，阶段二由 A 继续数据库地基。
 
 - [x] 仓库目录结构
 - [x] 需求规格说明
@@ -17,6 +17,7 @@
 - [x] [本地 MySQL 与 AI 密钥环境说明](docs/environment.md)
 - [x] [交棒记录模板](docs/handoff-template.md)
 - [x] 后端/前端环境变量示例（`backend/.env.example`、`frontend/.env.example`）
+- [x] 阶段一：`scripts/check_env.ps1`、`scripts/generate_demo_data.py`、10 个种子 CSV、预检与验证证据（[预检记录](docs/preflight.md)）
 - [ ] 第 1 棒 A：建库、索引、视图、种子数据、基础查询
 - [ ] 第 2 棒 B：后端、存储过程、触发器、并发、AI 与加密
 - [ ] 第 3 棒 C：前端主流程、查询/统计页、验收中心与演示

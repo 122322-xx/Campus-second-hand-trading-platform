@@ -1,0 +1,97 @@
+{
+  "active_order_statuses": [
+    "COMPLETED",
+    "CONFIRMED",
+    "RESERVED"
+  ],
+  "argon2id": {
+    "hash_len": 32,
+    "memory_cost_kib": 19456,
+    "parallelism": 1,
+    "salt_len": 16,
+    "salt_source": "deterministic fixed-seed RNG",
+    "time_cost": 2,
+    "type": "ID"
+  },
+  "contains_keys": false,
+  "contains_real_personal_data": false,
+  "counts": {
+    "books.csv": 320,
+    "categories.csv": 10,
+    "courses.csv": 25,
+    "favorites.csv": 1100,
+    "listing_photos.csv": 525,
+    "listings.csv": 900,
+    "orders.csv": 725,
+    "reviews.csv": 240,
+    "students.csv": 240,
+    "user_roles.csv": 243
+  },
+  "dataset": "bookcycle synthetic demo data",
+  "demo_password": "BookCycle@2026",
+  "files": {
+    "books.csv": {
+      "rows": 320,
+      "sha256": "f5eaa602cf1ef9e198e3fc4ff6b1523fabe4bd464fb80d92a22fa9365296ed72"
+    },
+    "categories.csv": {
+      "rows": 10,
+      "sha256": "7ab136099b711de9887fa6f08762250e3ebce8f2dacf00d7641cd65057453c9e"
+    },
+    "courses.csv": {
+      "rows": 25,
+      "sha256": "13a758bdeaf16fb672554220e7e8a8ce1fbaf96a6ecace705d74101571dc44a3"
+    },
+    "favorites.csv": {
+      "rows": 1100,
+      "sha256": "dd44829283cae6c57fd37fd673039e62e9827f8390a286432595eb2158c86255"
+    },
+    "listing_photos.csv": {
+      "rows": 525,
+      "sha256": "b8e00a9d742c4fa9a557e23515d1d506eb6d26c39b88f0f9b70b87c4e8bf5e8e"
+    },
+    "listings.csv": {
+      "rows": 900,
+      "sha256": "528c8eee898577dc908448f29073a3d48e783ecae9d2438998548eb4613d1dd9"
+    },
+    "orders.csv": {
+      "rows": 725,
+      "sha256": "0efef845819ff57dd9d6bc8f651a4e3b3abdead28d0cfb428b3620ca70850c16"
+    },
+    "reviews.csv": {
+      "rows": 240,
+      "sha256": "b68f96b57d41bf447ffb461329d9b817144aabcaad93ac7e961e5e95ac790ee5"
+    },
+    "students.csv": {
+      "rows": 240,
+      "sha256": "ca3e9e916dce0625dbd28040aad7ed3f17fbe8541980fa5c54871ea512cd4a4f"
+    },
+    "user_roles.csv": {
+      "rows": 243,
+      "sha256": "41183b84ecc706686e799807f3ca31e7d20ef31a9f4d779f62b5a67496275597"
+    }
+  },
+  "generated_columns_omitted": [
+    "trade_order.active_listing_id"
+  ],
+  "listing_status_counts": {
+    "AVAILABLE": 300,
+    "COMPLETED": 365,
+    "CONFIRMED": 75,
+    "OFFLINE": 80,
+    "RESERVED": 80
+  },
+  "order_status_counts": {
+    "CANCELLED": 119,
+    "COMPLETED": 365,
+    "CONFIRMED": 75,
+    "EXPIRED": 86,
+    "RESERVED": 80
+  },
+  "phone_cipher_format": "hex(nonce_12_bytes || AES-GCM ciphertext_and_tag)",
+  "phone_fingerprint_format": "hex(HMAC-SHA256(UTF-8 normalized synthetic phone))",
+  "phone_hmac_key_encoding": "UTF-8 bytes of PHONE_HMAC_KEY",
+  "reference_time": "2026-12-31 20:00:00",
+  "seed": 20261226,
+  "synthetic_only": true
+}

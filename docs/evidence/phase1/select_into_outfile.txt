@@ -1,0 +1,10 @@
+﻿Preflight 2: SELECT ... INTO OUTFILE into secure_file_priv
+Executed: 2026-12-26 (local MySQL 8.0.35, login-path=local)
+secure_file_priv: C:/ProgramData/MySQL/MySQL Server 8.0/Uploads/
+Export file: C:/ProgramData/MySQL/MySQL Server 8.0/Uploads/bookcycle_preflight/select_into_outfile_probe.tsv
+mysql_exit=0
+Export exists: yes
+Size: 68 bytes
+Export content:
+"1","中文预检行","12.50"
+"2","BookCycle outfile probe","99.95"
