@@ -1,0 +1,23 @@
+Different buyers listing=926
+Observed before releasing the fixture lock (connection, InnoDB trx_id, state)
+548	3007	LOCK WAIT
+549	3008	LOCK WAIT
+A connection=549 elapsed_ms=232 HTTP=409 {'code': 'LISTING_NOT_AVAILABLE'}
+B connection=548 elapsed_ms=233 HTTP=200 {'order_id': 744, 'replayed': False, 'version': 0}
+Committed state: {'status': 'RESERVED', 'orders': 1, 'events': 1}
+Same-key retry listing=927
+Observed before releasing the fixture lock (connection, InnoDB trx_id, state)
+554	3013	LOCK WAIT
+555	3012	LOCK WAIT
+A connection=555 elapsed_ms=220 HTTP=200 {'order_id': 745, 'replayed': False, 'version': 0}
+B connection=554 elapsed_ms=219 HTTP=200 {'order_id': 745, 'replayed': True, 'version': 0}
+Committed state: {'status': 'RESERVED', 'orders': 1, 'events': 1}
+PASS: concurrent claims and idempotency
+listing=928, versions read=[0, 0]
+Observed before releasing the fixture lock (connection, InnoDB trx_id, state)
+565	3023	LOCK WAIT
+566	3024	LOCK WAIT
+A connection=566 elapsed_ms=217 HTTP=409 {'code': 'VERSION_CONFLICT'}
+B connection=565 elapsed_ms=217 HTTP=200 {'version': 1}
+Committed: {'version': 1, 'sale_price': Decimal('29.50')} audit: [{'user_id': 4, 'detail_json': '{"new_price": 29.50, "old_price": 32.50}'}]
+PASS: optimistic locking and price audit

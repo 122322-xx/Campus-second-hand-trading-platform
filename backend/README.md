@@ -1,92 +1,52 @@
-# 后端（FastAPI）
+# 书循环后端
 
-> 状态：待实现。第 2 棒 B 主责；目录目前只有规划说明和可提交的环境变量示例。  
-> 接棒要求与交付条件见 [四棒接力顺序表](../docs/project_order.md)，环境约定见 [environment.md](../docs/environment.md)。
+FastAPI 通过 `cx_app` 连接本机 MySQL。先看 [B 的交接记录](../docs/handoff-2.md) 和 [接口手册](../docs/api.md)。已配好的电脑只需启动 MySQL，再执行下面的启动命令。
 
-## 目标
+## 启动
 
-提供书循环平台的全部业务 API，使用显式 SQL 和事务连接 MySQL，使视图、存储过程、触发器、权限与并发控制能够直接演示和验收。
-
-第 2 棒 B 除了 FastAPI 后端，还负责：
-
-- `db/04_procedures.sql`、`db/05_triggers.sql` 的存储过程和触发器实现。
-- 幂等、行锁、版本号、双连接并发和 `READ COMMITTED` 隔离级别实验。
-- `docs/handoff-2.md` 的启动命令、测试账号、已通过测试和已知问题。
-
-## 计划技术栈
-
-- Python 3.12+、FastAPI、Uvicorn
-- mysql-connector-python
-- Pydantic v2
-- Argon2id（`argon2-cffi`）
-- AES-256-GCM 与 HMAC（`cryptography`）
-- pytest、httpx
-
-## 计划目录
-
-```text
-backend/
-├── app/
-│   ├── main.py              FastAPI 入口
-│   ├── config.py            环境变量读取
-│   ├── db.py                连接与事务工具
-│   ├── security.py          密码、手机号、JWT 工具
-│   ├── dependencies.py      身份认证与角色校验
-│   ├── schemas/             Pydantic 请求/响应模型
-│   ├── api/                 路由
-│   └── services/            业务逻辑与 SQL
-├── tests/
-├── .env.example             可提交的占位配置
-├── .env                     本机真实配置，不提交
-├── requirements.txt
-└── README.md
-```
-
-## 配置与 AI 模式
-
-每个人从示例复制自己的配置：
+在仓库根目录打开 PowerShell。保持窗口打开，按 Ctrl+C 停止。
 
 ```powershell
-Copy-Item backend\.env.example backend\.env
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
 ```
 
-- 本地数据库统一为 `bookcycle`，应用连接账号使用 `cx_app`，不使用 root。
-- `AI_MODE=mock`：无需 key，返回与真实模式相同结构的 JSON，供 C 联调、自动化测试和演示兜底。
-- `AI_MODE=real`：从 `LLM_API_KEY` 读取密钥，调用 `LLM_API_BASE` 指定的 OpenAI 兼容接口；缺少配置时启动给出明确提示。
-- `LLM_API_KEY` 只放本机 `backend/.env` 或最终演示机的受控环境，不进入前端代码、日志、数据库和 Git。
-- 真实 `.env` 已被 `.gitignore` 忽略；仓库只能提交 `.env.example`。
+- [服务检查](http://127.0.0.1:8000/health) 应返回 `{"status":"ok"}`。[数据库检查](http://127.0.0.1:8000/health/db) 应返回 `{"database":"ok"}`。若后者返回 503，检查本机 MySQL、`bookcycle` 库、`cx_app` 及 `backend/.env`。
+- 用 [Swagger UI](http://127.0.0.1:8000/docs) 试调接口，或直接读取 [OpenAPI JSON](http://127.0.0.1:8000/openapi.json)。演示账号在 [交接记录](../docs/handoff-2.md) 中。
+- 前端可从 `http://localhost:5173` 或 `http://127.0.0.1:5173` 访问。已有配置以 `CORS_ORIGINS` 为准。演示数据和账号仅用于本机实验。
 
-## 计划 API 分组
+## 新电脑首次准备
 
-- 认证：注册、登录、当前用户、修改个人资料
-- 教材与挂牌：书目查询、发布、编辑、下架、图片、详情、搜索
-- 收藏：收藏与取消收藏
-- 订单：预约、确认、完成、取消、我的订单
-- 评价：完成订单后的买家评价
-- AI 估价：获取建议价并写入 `ai_advice`
-- 统计：课程成交价、分类挂牌量、月度订单等
-- 管理：CSV 导入、备份、权限健康检查、验收中心数据
+1. 安装 Python 3.12+ 和 MySQL 8.0.35。按 [本地环境](../docs/environment.md) 创建 `cx_app`，按 [交接记录的建库步骤](../docs/handoff-2.md#数据库准备) 装入种子数据。已有 A 版数据库只需要更新 `db/04_procedures.sql`，不要重复导入。
+2. 在仓库根目录执行下列命令。将 `-3.14` 换成本机已有的 Python 版本。测试和并发实验需要 `requirements-dev.txt`，运行服务只需 `requirements.txt`。
 
-## 关键实现约定
+```powershell
+py -3.14 -m venv .\backend\.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+if (-not (Test-Path -LiteralPath 'backend\.env')) {
+    Copy-Item -LiteralPath 'backend\.env.example' -Destination 'backend\.env'
+}
+```
 
-- 不默认允许跨库事务、拼接 SQL 或使用 ORM。
-- 订单预约调用 `sp_claim_listing`，状态变化调用 `sp_change_order_status`。
-- 请求重试携带同一个 `Idempotency-Key`，重复请求返回同一订单。
-- 手机号、密码明文不出现在日志、异常、响应和数据库中。
-- 公共接口只返回脱敏手机号；管理员接口也受角色控制。
-- 应用账号 `cx_app` 不使用 root，权限由 `db/` 中 DCL 脚本配置。
-- 端到端测试需在真实 MySQL 上运行；单元测试不应假装完成了数据库验收。
-- 第 2 棒结束前按 [handoff 模板](../docs/handoff-template.md) 生成 `docs/handoff-2.md`，下一棒先复跑其中的验证命令。
+3. 在 `backend/.env` 填本机 `DB_PASSWORD`，其余数据库设置沿用 `127.0.0.1:3306`、`bookcycle`、`cx_app`。环境变量优先于该文件。不要提交配置、令牌、密码或密钥。
+4. 初次使用原始种子数据时，在**本机独立演示库**运行以下命令。它仅补齐缺失的 JWT 和两项手机号密钥，核对原始 CSV、账号和现有密文，再按需更新本库 240 名模拟用户的密文与指纹。已使用配套密钥的记录会跳过。不要拿它迁移真实用户或轮换密钥。
 
-## 当前状态
+```powershell
+.\backend\.venv\Scripts\python.exe scripts\prepare_backend.py --align-demo
+```
 
-- [x] `.env.example`（占位配置）
-- [ ] 依赖清单与配置读取
-- [ ] 数据库连接、事务封装
-- [ ] 认证与 RBAC
-- [ ] 挂牌、搜索、收藏
-- [ ] 存储过程与触发器（`db/04`、`db/05`）
-- [ ] 订单存储过程接入与幂等
-- [ ] 评价与 AI 估价（`mock`/`real`）
-- [ ] 管理、导入和备份接口
-- [ ] pytest、双连接并发和隔离级别测试
+若已获得与原 CSV 配套的两项手机号密钥，可在步骤 4 前同时填好这两项。若本地已完成对齐，保留原配置。不要把不同数据库的手机号密钥、密文和指纹混用。普通启动无需反复运行准备脚本。
+
+## 验证
+
+启动本机数据库，在仓库根目录执行。测试自行启动本地 HTTP 服务，不依赖 8000 端口。
+
+```powershell
+$python = '.\backend\.venv\Scripts\python.exe'
+& $python -m pip check
+& $python -m pytest backend\tests -q
+& $python scripts\concurrency_claim.py
+& $python scripts\optimistic_lock_demo.py
+& $python scripts\isolation_demo.py
+```
+
+使用独立演示库，避免同时做其他写入。脚本会创建临时数据并按标记清理，自增编号可能跳号。[测试证据](../docs/evidence/phase3/) 中记录了 HTTP 返回值、行锁等待、结果行数和隔离级别实验。AI 估价和正式备份恢复由后续成员接入。

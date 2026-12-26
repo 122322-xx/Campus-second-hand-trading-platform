@@ -5,7 +5,7 @@
 
 ## 当前状态
 
-本仓库目前完成了**项目骨架、设计文档、阶段一初始数据与环境预检，以及阶段二数据库地基**。数据库层（16 张表、4 个视图、索引、3 个存储过程、4 个触发器、CSV 导入与查询样例）已在本机 MySQL 8.0.35 上验证；FastAPI 后端、Vue 前端、DCL、正式备份恢复、报告和 PPT 仍待后续成员实现。
+A 的数据库与 B 的 FastAPI 后端已在各自本机验证。C 接入前请先看 [第 2 棒交接](docs/handoff-2.md)、[接口手册](docs/api.md) 和 [启动命令](backend/README.md)。
 
 - [x] 仓库目录结构
 - [x] 需求规格说明
@@ -19,12 +19,13 @@
 - [x] 后端/前端环境变量示例（`backend/.env.example`、`frontend/.env.example`）
 - [x] 阶段一：`scripts/check_env.ps1`、`scripts/generate_demo_data.py`、10 个种子 CSV、预检与验证证据（[预检记录](docs/preflight.md)）
 - [x] 第 1 棒 A：建库、约束、索引、视图、种子数据、基础查询、交棒记录（[阶段二验证](docs/verification.md)、[handoff-1](docs/handoff-1.md)）
-- [ ] 第 2 棒 B：后端、存储过程与触发器接口接入、并发、AI 与加密（04/05 的 SQL 层已先行交付，B 仍需接口与独立验收）
+- [x] B 的认证、挂牌、订单、评价、手机号保护、管理员导入、统计和并发实验已通过本机测试
+- [ ] AI 估价按组内安排单独接入
 - [ ] 第 3 棒 C：前端主流程、查询/统计页、验收中心与演示
 - [ ] 第 4 棒 D：DCL、备份恢复、测试证据、报告与 PPT
 - [ ] 报告、PPT 与答辩材料
 
-> S1、S2、S4—S16 中的数据库层已完成本机验证并进入待验收/进行中状态；S3、S6 页面、S15/S16 接口接入、S21 完整并发、S17—S20 权限与备份恢复仍待后续棒次。未将 S17—S20 标记为已实现，详细状态见 [验收对照表](docs/acceptance.md)。
+> S2、S15、S16、S21 的后端证据见 [阶段三输出](docs/evidence/phase3/)。页面、正式权限和备份恢复仍待联调及验收，详见 [验收对照表](docs/acceptance.md)。
 
 ## 四棒接力
 
@@ -64,10 +65,10 @@
 ## 运行环境
 
 - 每位成员本地安装 MySQL 8.0.35，数据库名统一为 `bookcycle`，字符集 `utf8mb4`；表结构通过 Git 中的 `db/` 脚本同步。
-- 联调时使用一台共享 MySQL；最终答辩用一台电脑同时运行 MySQL、FastAPI 和构建后的前端。
+- 当前各成员使用各自的本机数据库联调。最终答辩可用一台电脑同时运行 MySQL、FastAPI 和构建后的前端。
 - 后端配置放在本机 `backend/.env`，从 [backend/.env.example](backend/.env.example) 复制；该文件已被 Git 忽略。
 - 前端只提交公开示例 [frontend/.env.example](frontend/.env.example)，真实配置放本机 `frontend/.env.local`，其中只能出现 API 地址等可公开信息。
-- AI 密钥只放后端 `.env`；`AI_MODE=mock` 可在无 key 时联调和兜底，`AI_MODE=real` 用于真实调用。
+- AI 估价待单独接入。密钥仅保存在后端本机配置。
 - 仓库不提交任何真实 `.env`、数据库密码、AI key、备份导出文件或含个人信息的截图。
 
 完整说明见 [本地 MySQL 与 AI 密钥环境说明](docs/environment.md)。
@@ -76,7 +77,7 @@
 
 ```text
 .
-├── backend/                 FastAPI 后端（待实现）
+├── backend/                 FastAPI 业务接口与集成测试
 │   ├── .env.example         后端环境变量示例（可提交）
 │   └── .env                 本机真实配置（不提交）
 ├── frontend/                Vue 3 前端（待实现）
@@ -147,6 +148,6 @@
 ## 下一步
 
 1. 向任课教师确认四人组是否允许，并确定答辩安排。
-2. B 从 [handoff-1](docs/handoff-1.md) 接手：先复跑 CSV 导入和查询核验，再实现 FastAPI 认证、管理员 CSV 上传接口、预约/状态 API、AI/加密和并发实验；使用 D 本地生成的演示 `PHONE_ENC_KEY`、`PHONE_HMAC_KEY` 联调，密钥不进入 Git。
-3. C 接入查询、统计、AI 与验收页面时复用 `db/03_views.sql` 的视图和 `db/08_queries.sql` 的 SQL，不写死样例数据。
+2. A 复核 [04 号存储过程](db/04_procedures.sql) 的确认截止时间与过期计数。C 按 [handoff-2](docs/handoff-2.md) 在本机复跑后接入接口。
+3. C 优先联调主流程、视图查询、统计和验收页面，使用 [后端接口](docs/api.md) 的真实数据。AI 页面等估价接口就绪。
 4. D 的正式 DCL、SQL/客户端备份、恢复演练、报告与 PPT 仍待 B/C 的接口和页面就绪后推进；阶段一的临时库预检不等于 S17—S20 正式验收。继续按 [四棒接力顺序表](docs/project_order.md) 与 [验收证据](docs/acceptance.md) 补齐证据。

@@ -1,0 +1,73 @@
+Fixture listing 929 campus B-d7457136905550502f4a
+
+1. Lost update without a version predicate
+T1 conn=573 START TRANSACTION  => 0
+T1 conn=573 SELECT @@transaction_isolation  => READ-COMMITTED
+T2 conn=574 START TRANSACTION  => 0
+T2 conn=574 SELECT @@transaction_isolation  => READ-COMMITTED
+T1 conn=573 SELECT version FROM listing WHERE listing_id=%s (929,) => 0
+T2 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 0
+T1 conn=573 UPDATE listing SET version=%s WHERE listing_id=%s (1, 929) => 1
+T1 innodb_trx_id=3033
+T1 conn=573 COMMIT  => 0
+T2 conn=574 UPDATE listing SET version=%s WHERE listing_id=%s (1, 929) => 0
+T2 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 1
+T2 innodb_trx_id=3035
+T2 conn=574 COMMIT  => 0
+Two increments based on stale values: expected 2, got 1.
+
+2. Dirty read attempt at READ COMMITTED
+T3 conn=573 START TRANSACTION  => 0
+T3 conn=573 SELECT @@transaction_isolation  => READ-COMMITTED
+T4 conn=574 START TRANSACTION  => 0
+T4 conn=574 SELECT @@transaction_isolation  => READ-COMMITTED
+T3 conn=573 UPDATE listing SET version=%s WHERE listing_id=%s (99, 929) => 1
+T4 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 1
+T3 innodb_trx_id=3036
+T3 conn=573 ROLLBACK  => 0
+T4 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 1
+T4 innodb_trx_id=283684958705096
+T4 conn=574 COMMIT  => 0
+Dirty read prevented. The uncommitted 99 was invisible.
+
+3. Non-repeatable read
+T5 conn=573 START TRANSACTION  => 0
+T5 conn=573 SELECT @@transaction_isolation  => READ-COMMITTED
+T6 conn=574 START TRANSACTION  => 0
+T6 conn=574 SELECT @@transaction_isolation  => READ-COMMITTED
+T6 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 1
+T5 conn=573 UPDATE listing SET version=%s WHERE listing_id=%s (2, 929) => 1
+T5 innodb_trx_id=3038
+T5 conn=573 COMMIT  => 0
+T6 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 2
+T6 innodb_trx_id=283684958705096
+T6 conn=574 COMMIT  => 0
+
+4. Phantom read
+T7 conn=573 START TRANSACTION  => 0
+T7 conn=573 SELECT @@transaction_isolation  => READ-COMMITTED
+T8 conn=574 START TRANSACTION  => 0
+T8 conn=574 SELECT @@transaction_isolation  => READ-COMMITTED
+T8 conn=574 SELECT COUNT(*) FROM listing WHERE campus=%s AND seller_id=4 ('B-d7457136905550502f4a',) => 1
+T7 conn=573 INSERT INTO listing(book_id,seller_id,condition_grade,original_price,sale_price,campus) VALUES(1,4,'GOOD',90,33,%s) ('B-d7457136905550502f4a',) => 1
+T7 innodb_trx_id=3040
+T7 conn=573 COMMIT  => 0
+T8 conn=574 SELECT COUNT(*) FROM listing WHERE campus=%s AND seller_id=4 ('B-d7457136905550502f4a',) => 2
+T8 innodb_trx_id=283684958705096
+T8 conn=574 COMMIT  => 0
+
+Control only: allow dirty reads on B, no change to global settings
+T10-setup conn=574 SET SESSION TRANSACTION ISOLATION LEVEL READ UNCOMMITTED  => 0
+T9 conn=573 START TRANSACTION  => 0
+T9 conn=573 SELECT @@transaction_isolation  => READ-COMMITTED
+T10 conn=574 START TRANSACTION  => 0
+T10 conn=574 SELECT @@transaction_isolation  => READ-UNCOMMITTED
+T9 conn=573 UPDATE listing SET version=%s WHERE listing_id=%s (99, 929) => 1
+T10 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 99
+T9 innodb_trx_id=3041
+T9 conn=573 ROLLBACK  => 0
+T10 conn=574 SELECT version FROM listing WHERE listing_id=%s (929,) => 2
+T10 innodb_trx_id=283684958705096
+T10 conn=574 COMMIT  => 0
+Control saw uncommitted 99 followed by 2 after rollback.
+PASS: four READ COMMITTED experiments and READ UNCOMMITTED control

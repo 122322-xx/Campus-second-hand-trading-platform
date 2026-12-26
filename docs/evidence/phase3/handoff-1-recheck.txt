@@ -1,0 +1,49 @@
+[PASS] mysql tool
+[PASS] mysqldump tool
+[PASS] mysqlimport tool
+[FAIL] MySQL service
+[PASS] MySQL version
+[PASS] secure_file_priv
+[PASS] server charset/collation
+[PASS] transaction_isolation
+[PASS] bookcycle database
+[PASS] MEMORY HASH index
+[PASS] mysqldump export
+Summary: PASS=10 WARN=0 FAIL=1
+/health 200
+/health/db 200
+/openapi.json 200
+HTTP operations 38
+/docs 200
+Preflight http://localhost:5173 200
+Preflight http://127.0.0.1:5173 200
+Public listings 300
+Unauthenticated orders 401
+Authorized admin acceptance 200
+POST /api/admin/expire 200 one overdue fixture -> {'expired_orders': 1} listing=AVAILABLE
+Verified all 10 repository CSV hashes
+category 10 = CSV rows
+course 25 = CSV rows
+student_user 240 = CSV rows
+user_role 243 = CSV rows
+book 320 = CSV rows
+listing 900 = CSV rows
+listing_photo 525 = CSV rows
+favorite 1100 = CSV rows
+trade_order 725 = CSV rows
+review 240 = CSV rows
+Verified Argon2id format, AES-GCM decryption, HMAC and masked tail for 240 synthetic accounts
+Test data removed. AUTO_INCREMENT may have advanced.
+db/08_queries.sql checks, inventory, constraints, routines, triggers, then listings/orders/events/local_infile
+active_order_conflict 0
+listing_status_mismatch 0
+review_order_mismatch 0
+BASE TABLE	16
+VIEW	4
+PRIMARY KEY	16
+FOREIGN KEY	20
+UNIQUE	10
+CHECK	5
+3
+4
+900	725	725	0

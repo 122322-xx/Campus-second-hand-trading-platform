@@ -1,6 +1,6 @@
 # 运维与实验脚本
 
-> 状态：阶段一已实现环境预检与初始数据生成脚本；阶段二已实现 CSV 导入脚本。其余备份、并发和权限脚本待后续棒次实现。脚本应能在 Windows 和 Linux 上按说明运行，并在 README 中写清前置条件和验收输出。
+> 环境预检、数据生成、导入及 B 的并发实验可用。新电脑先按 [后端说明](../backend/README.md) 配置本机演示库。复跑方法与结果见 [交接记录](../docs/handoff-2.md)。
 > 数据库名统一为 `bookcycle`；后端本地配置为 `backend/.env`，不提交真实值。实验环境约定见 [environment.md](../docs/environment.md)。
 
 ## 计划脚本
@@ -14,7 +14,8 @@
 | `backup_db.ps1` / `backup_db.sh` | `mysqldump --single-transaction --routines --triggers --events` 整库备份 | D | S17、S19 |
 | `backup_tables.ps1` / `backup_tables.sh` | 调用管理端或 SQL `SELECT ... INTO OUTFILE` | D | S17、S18 |
 | `restore_db.ps1` / `restore_db.sh` | 用 `mysql` 或 `mysqlimport --replace` 恢复并比对行数 | D | S17、S19 |
-| `concurrency_claim.py` | 两个独立连接并发调用 `sp_claim_listing`，记录事务、等待与结果 | B | S21 |
+| `prepare_backend.py` | 补齐本机密钥，可选 `--align-demo` 对齐本机演示账号的手机号密文和指纹 | B | 后端准备 |
+| `concurrency_claim.py` | 两个独立 HTTP 请求调用预约过程，比较不同买家和同键重试的结果 | B | S21 |
 | `optimistic_lock_demo.py` | 两个连接使用同一版本号更新售价，验证只有一个成功 | B | S21 |
 | `isolation_demo.py` | 在 `READ COMMITTED` 下复现脏读、不可重复读、幻读等 | B | S21 |
 | `constraint_tests.sql` | 测试实体完整性（重复学号、非法价格、买家等于卖家等）和参照完整性（父记录删除失败、级联删除等） | A | S13、S14 |
@@ -53,7 +54,7 @@ scripts/
 - 默认读取 `mysql --login-path=local`；不保存数据库密码。
 - 依次检查 MySQL 8.0.35、服务状态、三个客户端工具、`secure_file_priv`、字符集/排序规则、事务隔离级别、`bookcycle` 是否存在、临时 MEMORY 表 HASH 索引和 `mysqldump` 导出。
 - `bookcycle` 尚未建库时该项记为 WARN，其余关键项应为 PASS。
-- 实际输出保存在 [docs/evidence/phase1/check_env.txt](../docs/evidence/phase1/check_env.txt)，说明见 [docs/preflight.md](../docs/preflight.md)。
+- 阶段一记录见 [环境预检](../docs/preflight.md)。B 使用便携版 MySQL 的[复核输出](../docs/evidence/phase3/handoff-1-recheck.txt)中，Windows 服务检查失败的原因见[交接说明](../docs/handoff-2.md)。
 
 ### 初始数据生成
 
@@ -85,8 +86,8 @@ python scripts/import_csv.py --login-path local
 - [ ] 初始化脚本（A）
 - [ ] 客户端备份与恢复脚本（D）
 - [ ] 表级备份与恢复脚本（D）
-- [ ] 双连接并发预约脚本（B）
-- [ ] 乐观锁冲突脚本（B）
-- [ ] 隔离级别实验脚本（B）
+- [x] 双连接并发预约脚本（B）
+- [x] 乐观锁冲突脚本（B）
+- [x] 隔离级别实验脚本（B）
 - [ ] 约束测试脚本（A）
 - [ ] DAC 演示与证据收集（D）

@@ -391,14 +391,14 @@
 | 存储过程 | 参数 | 职责 |
 |---|---|---|
 | `sp_claim_listing` | `p_listing_id`、`p_buyer_id`、`p_idempotency_key` | 锁定挂牌、校验可售与身份、处理幂等重试、创建 `RESERVED` 订单并把挂牌改为 `RESERVED`；通过结果集返回订单信息 |
-| `sp_change_order_status` | `p_order_id`、`p_action`、`p_actor_id` | 按状态机执行 `CONFIRM`、`COMPLETE`、`CANCEL`；校验操作人权限；同步挂牌；失败时回滚并返回错误 |
-| `sp_expire_reservations` | `p_now`（可选） | 查找已过期 `RESERVED` 订单，批量转为 `EXPIRED` 并释放挂牌；供定时任务或受控按钮调用 |
+| `sp_change_order_status` | `p_order_id`、`p_action`、`p_actor_id` | 校验参与人和状态，执行 `CONFIRM`、`COMPLETE`、`CANCEL` 并同步挂牌。到达预约截止时间后拒绝确认，失败回滚 |
+| `sp_expire_reservations` | `p_now`（传 NULL 取数据库当前时间） | 将 `expires_at <= p_now` 的 `RESERVED` 订单改为 `EXPIRED` 并释放对应挂牌。返回 `expired_orders`，按订单笔数计 |
 
 实现要求：
 
 - 存储过程使用 `START TRANSACTION` / `COMMIT`，异常路径必须 `ROLLBACK`；示例签名和细节将在 `db/04_procedures.sql` 中固化。
 - `sp_claim_listing` 必须先 `SELECT ... FOR UPDATE` 锁定挂牌行，再检查状态和已有有效订单；通过插入订单和更新挂牌，让生成列唯一索引作为最后防线。
-- 幂等重试返回已有订单并标记为重放；同一幂等键对应不同买家、挂牌或价格时拒绝。
+- 仅允许预约有效卖家的可售挂牌。幂等重试返回已有订单并标记为重放，同一键对应不同买家或挂牌时拒绝。价格取预约时数据库中的挂牌售价，客户端不传金额。
 - `sp_change_order_status` 必须校验订单参与方和动作权限，例如只有卖家可以确认，取消应记录操作人；系统超时任务可使用专用账号或显式系统标记。
 - 失败的预约不应改变挂牌状态；失败的状态变化不应留下孤立事件。
 - 触发器只负责审计和规则校验；多表业务写入集中在存储过程或同等的服务层事务中，避免两处重复写。
