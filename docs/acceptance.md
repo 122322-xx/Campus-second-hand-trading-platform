@@ -1,7 +1,7 @@
 # S1—S21 验收对照
 
-> 版本 v1.3（阶段三后端验证）
-> B 已验证业务接口和并发实验。C 的界面和 D 的 S17–S20、报告仍待完成。
+> 版本 v1.4（阶段四 C 端联调与演示）
+> C 的 Vue 3 主流程、S3/S6 页面、AI 估价、验收中心和浏览器走查已交付；D 的 S17–S20、备份恢复、报告与 PPT 仍待完成。
 > 维护：D 汇总，A/B/C 提供各自模块证据。  
 > 执行顺序与主责以 [project_order.md](project_order.md) 为准。
 
@@ -19,12 +19,12 @@
 | 编号 | 踩分点 | 所属棒次 | 计划实现位置 | 计划证据 | 主责 | 复核 | 状态 |
 |---|---|---|---|---|---|---|---|
 | S1 | 创建基本表 | 第 1 棒 A | `db/01_tables.sql` | 16 张 BASE TABLE、20 个外键、5 个 CHECK、生成列已核对 | A | B、D | 待验收 |
-| S2 | 导入数据 | 第 1 棒 A | `data/`、`db/07_seed.sql`、`backend/app/admin.py` | CSV、CLI、逐表计数及管理员上传分类、课程、书目已实测，支持行号定位与整批回滚 | A | B、D | 待验收（页面待 C） |
-| S3 | 数据查询 | 第 3 棒 C | `db/08_queries.sql`、统计页面 | A 已提供连接、分组、子查询、EXISTS、窗口函数、分页/排序样例；C 仍需接入页面 | C | A、B | 进行中 |
-| S4 | 视图实验（总项） | 第 1 棒 A（S6 由 C 交付） | `db/03_views.sql`、`v_available_listing` | S5/S7 本机证据已备；S6 查询页面仍待 C | A | C | 进行中（S6 待 C） |
+| S2 | 导入数据 | 第 1 棒 A | `data/`、`db/07_seed.sql`、`backend/app/admin.py`、验收中心导入页 | CSV、CLI、逐表计数及管理员上传分类、课程、书目已实测，支持行号定位与整批回滚；C 页面已接入 `import` tab | A | B、D | 待验收（C 页面已接） |
+| S3 | 数据查询 | 第 3 棒 C | `db/08_queries.sql`、`frontend/` 首页与数据洞察页 | A 已提供 JOIN、GROUP BY、子查询、EXISTS、窗口函数、分页样例；C 在页面上展示真实查询结果并实测 | C | A、B | 待验收 |
+| S4 | 视图实验（总项） | 第 1 棒 A（S6 由 C 交付） | `db/03_views.sql`、`v_available_listing`、验收中心对象页 | S5/S7 本机证据已备；S6 查询页面已由 C 接入并走查 | A | C | 待验收 |
 | S5 | 创建视图 | 第 1 棒 A | `db/03_views.sql` | 4 个视图创建成功；`SHOW FULL TABLES`/视图库存证据已记录 | A | D | 待验收 |
-| S6 | 查询视图 | 第 3 棒 C | `v_public_listing`、`v_course_price_stats`、前台搜索/统计页 | 公开搜索与统计接口已实测，页面待 C 接入 | C | A、B | 进行中 |
-| S7 | 更新视图 | 第 1 棒 A | `v_available_listing`、改价接口/验收中心 | 通过视图改售价成功并回滚；`WITH CHECK OPTION` 拒绝改状态 | A | B、C | 待验收 |
+| S6 | 查询视图 | 第 3 棒 C | `v_public_listing`、`v_course_price_stats`、前台搜索/数据洞察页 | 首页搜索与数据洞察页实际查询视图，课程成交价统计、最低价榜单和分页已走查 | C | A、B | 待验收 |
+| S7 | 更新视图 | 第 1 棒 A | `v_available_listing`、改价接口/我的挂牌页 | 通过视图改售价成功并回滚；`WITH CHECK OPTION` 拒绝改状态；C 改价入口携版本号并已实测 | A | B、C | 待验收 |
 | S8 | 索引实验（总项） | 第 1 棒 A | `db/02_indexes.sql`、验收中心索引页 | S9—S12 的 `SHOW INDEX`/`EXPLAIN` 证据已齐 | A | D | 待验收 |
 | S9 | 创建唯一索引 | 第 1 棒 A | `db/02_indexes.sql` / 建表脚本 | 学号、订单号、评价订单号、手机号指纹等唯一索引均有定义/核验 | A | D | 待验收 |
 | S10 | 创建复合索引 | 第 1 棒 A | `db/02_indexes.sql` | `listing(status, campus, created_at)` 存在；EXPLAIN 实际选中 | A | B | 待验收 |
@@ -38,12 +38,19 @@
 | S18 | 定时备份或按钮备份 | 第 4 棒 D | 管理端按钮、任务计划程序/cron、`backup_record` | 按钮触发备份；定时任务运行记录；备份状态和校验和可查 | D | C | 待实现 |
 | S19 | 客户端工具备份与恢复 | 第 4 棒 D | `scripts/backup_db.*`、`restore_db.*`、Workbench | `mysqldump` 整库/单表备份，`mysql`/`mysqlimport` 恢复；Workbench 演练截图 | D | A | 待实现 |
 | S20 | 自主存取控制 | 第 4 棒 D | `db/06_dac.sql`、`scripts/dac_demo.sql` | 最小权限账号、`GRANT`/`WITH GRANT OPTION`/`REVOKE`；越权查询失败证据 | D | A | 待实现 |
-| S21 | 并发控制 | 第 2 棒 B | `scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py` | 双买家一成一败、同键仅一单、同版本仅改价一次。四项隔离实验含脏读阻止及对照 | B | A | 待验收 |
+| S21 | 并发控制 | 第 2 棒 B（C 页面入口） | `scripts/concurrency_claim.py`、`optimistic_lock_demo.py`、`isolation_demo.py`、验收中心并发实验 | 双买家一成一败、同键仅一单、同版本仅改价一次。四项隔离实验含脏读阻止及对照；C 页面已可实际触发并清理 | B | A | 待验收 |
 
 ### 阶段三后端证据（2026-12-26）
 
 - [B 的交接记录](handoff-2.md) 和 [API 手册](api.md) 提供复跑步骤与已知差异。
 - [复核和计数](evidence/phase3/handoff-1-recheck.txt) · [接口测试](evidence/phase3/backend.txt) · [并发和改价](evidence/phase3/s21-concurrency.txt) · [隔离实验](evidence/phase3/s21-isolation.txt)
+
+### 阶段四 C 端联调与演示证据（2026-12-26）
+
+- [C 的交接记录](handoff-3.md) 给出启动步骤、demo 脚本、验证命令、截图位置和已知问题。
+- [浏览器走查与缺陷修复](evidence/phase4/ui-verification.md)：覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。
+- C 补齐了 `/api/ai/price-advice` 和 `ai_advice` 留痕：`AI_MODE=mock` 可独立演示；`real` 模式调用兼容接口，调用/格式失败回退规则，缺少真实模式配置则明确报 503。`pytest backend\tests -q` 现有 9 项通过，`npm run build` 通过；复跑输出见 [verification.txt](evidence/phase4/verification.txt)。
+- 界面截图：[首页](assets/home-browse.png) · [数据洞察](assets/insights-overview.png) · [图表](assets/insights-charts.png) · [AI 估价](assets/ai-price-advice.png) · [发布](assets/publish-form.png) · [订单详情](assets/order-detail-pending.png) · [验收总览](assets/admin-overview.png) · [并发演示](assets/admin-concurrency.png)。
 
 ### 阶段二实际证据（2026-12-26）
 
@@ -108,9 +115,9 @@
 | SQL 备份恢复与客户端备份恢复脚本 | `scripts/` | 待实现 |
 | 并发、乐观锁、隔离级别实验 | `scripts/`、`db/04` | 双连接实验已实测，证据归入 `evidence/phase3/` |
 | 需求、ER、数据字典、报告 | `docs/` | 需求/ER/数据字典已有设计稿，报告待写 |
-| 应用系统 | `backend/`、`frontend/` | 后端主流程可用，前端、AI 和备份功能待接入 |
-| 第 1—4 棒交棒记录 | `docs/handoff-1.md`—`handoff-4.md` | 第 1、2 棒已填写 |
-| 四套验收证据与演示材料 | `docs/`、`ppt/` | 数据库和后端证据已归档，页面、备份、DAC、报告、PPT 待补 |
+| 应用系统 | `backend/`、`frontend/` | 后端主流程和 C 的 Vue 3 前端已联调；S3/S6、AI、验收中心、并发演示可用；D 的 DAC/备份恢复仍待 |
+| 第 1—4 棒交棒记录 | `docs/handoff-1.md`—`handoff-4.md` | 第 1、2、3 棒已填写；第 4 棒待 D |
+| 四套验收证据与演示材料 | `docs/`、`ppt/` | 数据库和后端证据已归档；C 页面走查、截图和说明在 `evidence/phase4/` 与 `assets/`；D 的备份、DAC、报告、PPT 待补 |
 | 答辩 PPT | `ppt/` | 待制作 |
 | 后端/前端环境变量示例，无真实密钥 | `backend/.env.example`、`frontend/.env.example` | 已建立 |
 | 本地/共享/最终演示环境 | 见 `environment.md` | 本地环境已实际预检通过；共享/最终演示环境待配置 |

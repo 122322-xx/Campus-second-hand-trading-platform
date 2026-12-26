@@ -62,3 +62,29 @@ def phone_keys():
     except ValueError:
         raise ConfigError("PHONE_ENC_KEY/PHONE_HMAC_KEY") from None
     return enc, mac
+
+
+def ai_options():
+    """Read AI mode and provider settings; never log or return the API key."""
+    env = settings()
+    mode = (env.get("AI_MODE") or "mock").strip().lower()
+    if mode not in {"mock", "real"}:
+        raise ConfigError("AI_MODE")
+    try:
+        timeout = int(env.get("AI_TIMEOUT_SECONDS") or 20)
+        if not 1 <= timeout <= 120:
+            raise ValueError
+    except (TypeError, ValueError):
+        raise ConfigError("AI_TIMEOUT_SECONDS") from None
+    options = {
+        "mode": mode,
+        "timeout": timeout,
+        "base": "",
+        "api_key": "",
+        "model": "mock-rule-v1",
+    }
+    if mode == "real":
+        options["base"] = required(env, "LLM_API_BASE").rstrip("/")
+        options["api_key"] = required(env, "LLM_API_KEY")
+        options["model"] = required(env, "LLM_MODEL")
+    return options

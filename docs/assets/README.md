@@ -8,6 +8,16 @@
 |---|---|---|
 | `er.png` | ER 图静态预览，可直接插入报告 | 由 [er.md](../er.md) 中的 Mermaid 源码经 Kroki 渲染 |
 | `er.svg` | ER 图矢量版本，适合缩放后放入 PPT | 同上 |
+| `home-browse.png` | 首页找教材、筛选入口与精选教材 | 2026-12-26 C 端浏览器走查 |
+| `insights-overview.png` | S3/S6 数据洞察页顶部指标与查询说明 | 同上 |
+| `insights-charts.png` | 课程成交均价、分类分布与月度趋势图 | 同上 |
+| `ai-price-advice.png` | AI 估价页的建议区间、理由、置信度和样本 | 同上 |
+| `publish-form.png` | 教材发布表单与实时预览 | 同上 |
+| `order-detail-pending.png` | 买家预约成功后的订单详情（待卖家确认） | 同上 |
+| `admin-overview.png` | 验收中心总览与 S1—S21 入口页 | 同上 |
+| `admin-concurrency.png` | S21 双买家并发预约结果与清理入口 | 同上 |
+
+界面证据来自真实本地前后端，不计入 21 项验收点的完整证据；对应走查结果见 [phase4/ui-verification.md](../evidence/phase4/ui-verification.md)。个别截图顶部带有自动化浏览工具的浮层（“DeepSeek …”），它不是应用界面的一部分。截图中的学号均为仓库与种子数据公开的合成演示账号，不含真实个人信息；演示账号、生成的订单和截图中的计数说明统一写在该走查记录里。
 
 修改 `er.md` 的 Mermaid 源码后，应重新导出这两个文件，避免图文不一致。
 

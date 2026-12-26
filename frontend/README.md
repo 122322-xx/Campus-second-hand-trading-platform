@@ -1,66 +1,115 @@
 # 前端（Vue 3 + Vite）
 
-> 状态：待实现。第 3 棒 C 主责；目录目前只有规划说明和公开配置示例。  
-> 接棒条件见 [四棒接力顺序表](../docs/project_order.md)，本地与 AI 测试方式见 [environment.md](../docs/environment.md)。
+> 状态：第 3 棒 C 已实现、已联调，`npm run build` 通过。
+> 交接记录：[docs/handoff-3.md](../docs/handoff-3.md)
+> 接棒条件：[四棒接力顺序表](../docs/project_order.md)；本地环境与 AI 测试方式：[environment.md](../docs/environment.md)。
 
-## 目标
+## 已实现
 
-为书循环平台提供清晰的主流程界面，并让教师能够在“管理员验收中心”直接查看 S1—S21 的证据。第 3 棒重点交付 S3（数据查询）和 S6（查询视图）的页面及现场演示。
+- 登录 / 注册 / 个人资料；Bearer 会话、401 失效处理、角色守卫。
+- 首页搜索与筛选：关键词、课程、分类、校区、成色、价格范围、排序、真实分页；筛选条件同步到 URL。
+- 教材详情、收藏；预约使用一次生成的 `Idempotency-Key`，网络重试会复用。
+- 发布教材、我的挂牌、携版本号的改价、上下架；版本冲突会提示刷新。
+- 我的订单、订单详情、确认 / 完成 / 取消、评价和完整订单事件时间线。
+- **S3 / S6 数据洞察页**：`v_course_price_stats` 课程成果均值、分类分布、近 24 个月订单与成交额、分页明细、`ROW_NUMBER()` 每门课最低三条；全部从真实 API 读取。
+- **AI 估价页**：选择挂牌、展示建议区间、置信度、理由、样本依据、模型和留痕编号。
+- **验收中心**：S1—S21 导航、数据库对象、索引筛选、订单事件与审计、CSV 导入、S21 并发演示、备份记录占位。
+- 中文 UI、响应式布局、真实后端错误提示；不提供任意 SQL 输入，不把数据库异常堆栈直接显示给用户。
 
-## 计划技术栈
+## 技术栈
 
-- Vue 3、Vite
-- Element Plus
-- Vue Router
+- Vue 3 + Vite 8 + Vue Router 4
+- Element Plus 与 `@element-plus/icons-vue`
 - Axios
-- ECharts
+- ECharts 5
+- 轻量本地 reactive auth store，无 Pinia
 
-## 前端配置
+## 启动
 
-本地从示例复制：
+要求 Node.js `>=22.12.0`（本机使用 22.24.0）。先按 [后端说明](../backend/README.md) 启动 FastAPI；数据库应已导入合成演示数据。
 
 ```powershell
-Copy-Item frontend\.env.example frontend\.env.local
+cd frontend
+Copy-Item .env.example .env.local
+npm.cmd install
+npm.cmd run dev
 ```
 
-- `.env.local` 只放浏览器可公开的配置，默认只需 `VITE_API_BASE_URL=http://127.0.0.1:8000`。
-- 只把公开示例 `frontend/.env.example` 提交到 Git，`.env.local` 不提交。
-- 禁止放置 `VITE_LLM_API_KEY` 或任何数据库密码；`VITE_` 变量会进入浏览器代码。
-- 需要测试 AI 时，可使用自己的后端 key、连接 B 正在运行的后端，或让后端以 `AI_MODE=mock` 返回相同结构的示例结果。
+- 前端开发地址：<http://127.0.0.1:5173>
+- API 地址：`.env.local` 中的 `VITE_API_BASE_URL`，默认 `http://127.0.0.1:8000`
+- Windows PowerShell 如果执行策略阻止 `npm.ps1`，使用 `npm.cmd`。
+- 生产构建：
 
-## 计划页面
+```powershell
+npm.cmd run build
+```
 
-| 页面 | 主要内容 |
+- `.env.local` 只放浏览器可公开的 API 地址，不提交；禁止放 `VITE_LLM_API_KEY`、数据库密码等密钥。
+
+## 页面入口
+
+| 路径 | 页面 |
 |---|---|
-| 首页 / 搜索 | 按关键词、课程、分类、校区、成色筛选可售挂牌 |
-| 登录 / 注册 | 学生账号注册与登录；注册时说明隐私保护方式 |
-| 教材发布 | 选择书目、填写成色、原价、售价、校区和描述 |
-| 挂牌详情 | 图片、卖家信息、价格、状态；预约、收藏、AI 估价入口 |
-| 我的挂牌 | 编辑售价（携带版本号）、下架、查看预约情况 |
-| 我的订单 | 确认、完成、取消、评价；显示订单事件时间线 |
-| 视图查询 / 统计报表 | S3、S6 的查询结果，课程成交价与趋势图表；必须真实查询视图 |
-| AI 估价助手 | 输入 ISBN/课程/成色，展示建议价区间、理由和样本统计 |
-| 管理员验收中心 | S1—S21 状态、只读结果、受控演示操作入口 |
-| 管理备份 | 触发 SQL 备份、查看备份记录与恢复提示 |
+| `/` | 找教材 / 首页筛选 |
+| `/insights` | S3 / S6 数据洞察 |
+| `/listings/:id` | 教材详情、收藏、预约 |
+| `/publish`、`/my-listings` | 发布与管理挂牌 |
+| `/favorites` | 收藏 |
+| `/orders`、`/orders/:id` | 订单列表、详情、评价 |
+| `/ai` | AI 估价 |
+| `/admin`（可用 `?tab=indexes` 等直接打开） | 验收中心 |
+| `/profile` | 个人资料 |
 
-## 交互约定
+验收中心的 tab：`overview`、`objects`、`indexes`、`events`、`import`、`concurrency`、`backup`。
 
-- 预约按钮必须处理“重复点击/网络重试”，复用同一个幂等键。
-- 服务端返回“已预约”冲突时给出明确提示，不前端兜底超卖。
-- 价格编辑遇到版本冲突时提示用户重新加载，不覆盖他人修改。
-- 手机号只显示尾号脱敏结果；不在控制台输出敏感数据。
-- AI 建议只是建议，最终售价由卖家确认。
-- 不提供任意 SQL 输入框；验收中心只调用白名单后端接口。
-- 页面不得把数据库异常堆栈直接展示给用户。
-- 第 3 棒结束前按 [handoff 模板](../docs/handoff-template.md) 生成 `docs/handoff-3.md`。
+## 演示账号
 
-## 当前状态
+登录页的演示账号按钮会自动填入学号与统一演示密码。密码见 [data/README.md](../data/README.md)。
 
-- [x] `frontend/.env.example`（公开配置示例）
-- [ ] 工程初始化、路由、布局与权限守卫
-- [ ] 认证、首页、搜索和详情
-- [ ] 发布、收藏、预约与订单流程
-- [ ] S3/S6 视图查询与统计页面
-- [ ] 评价、AI 估价与统计图表
-- [ ] 管理员验收中心与备份按钮
-- [ ] 响应式样式、演示脚本和截图
+| 用途 | 学号 |
+|---|---|
+| 管理员（也是学生） | `2026000001` |
+| 审计员（只读） | `2026000003` |
+| 卖家 | `2026000004` |
+| 买家甲 | `2026000005` |
+| 买家乙 | `2026000006` |
+
+审计员在合成数据里同时拥有 `AUDITOR,STUDENT` 两个角色，但后端 `Student` 写入依赖会拒绝任何 `AUDITOR`。前端按这一实际能力隐藏学生专属操作：审计员只看到验收中心与个人资料，手动访问学生页面也会被路由守卫拦下。
+
+## AI 估价
+
+前端默认调用 `POST /api/ai/price-advice`。AI 模式由后端 `.env` 控制：
+
+- `AI_MODE=mock`：规则估价，无需 key；页面同样显示“Mock 模式”。
+- `AI_MODE=real`：后端调用 `LLM_API_BASE` 的 OpenAI 兼容接口；缺少必要配置会返回 503，而不是伪造结果。
+- 网络、超时、JSON 解析或返回校验失败时，后端回退规则估价并在响应中带 `fallback=true` 与 `fallback_reason`。
+- 建议价不会自动改挂牌；结果写入 `ai_advice`，展示留痕编号、提示词版本和耗时。
+
+## 视图与验收证据
+
+- 首页搜索读 `v_public_listing`；数据洞察读 `v_course_price_stats`，最低价榜单使用 `ROW_NUMBER()` 窗口排名。
+- 验收中心的 S1—S21 卡片会跳转到对应 tab；由 A/B/D 负责、当前页只提供证据说明的验收点会弹出说明。
+- 索引页明确区分 BTREE / HASH，并可按唯一、复合、HASH、book 表筛选；不把 InnoDB 索引宣称为真正的 HASH。
+- 触发器清单可能为空，原因是应用账号没有触发器元数据权限；页面已提示，并让用户改看真实的订单事件与审计留痕。
+- S17—S19 的备份按钮目前是禁用占位，备份记录来自 `backup_record`；等 D 提供并验证 `/api/admin/backup` 后再打开。
+- 界面截图见 [docs/assets](../docs/assets/)；手工走查与复现步骤见 [docs/handoff-3.md](../docs/handoff-3.md) 和 [docs/evidence/phase4](../docs/evidence/phase4/)。
+
+## 验证
+
+```powershell
+cd frontend
+npm.cmd run build
+
+cd ..
+.\backend\.venv\Scripts\python.exe -m pytest backend\tests -q
+```
+
+本次 C 自测结果：`npm run build` 通过；后端 `9 passed`（包含新增的 AI mock 与 provider 回退测试）。浏览器走查已覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。当前没有自动浏览器 E2E 测试，走查步骤与证据在交接文档中。
+
+## 已知限制
+
+- 备份触发与恢复演练仍由 D 负责；前端不会假造备份成功状态。
+- 图片字段接收 HTTP(S) 地址，不含二进制文件上传与对象存储。
+- AI real 模式未在本机用真实 key 完成联调；mock 与“provider 不可达时的规则回退”已通过测试，必须用真实环境补一次 real 成功证据。
+- 应用账号枚举不到触发器时，验收中心只能显示空列表并引导查看事件/审计。
+- 浏览器会话中的并发演示需要输入合成账号密码；该密码只存在于页面内存，不写入 localStorage 或日志。

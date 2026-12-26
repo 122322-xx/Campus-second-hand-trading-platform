@@ -1,13 +1,13 @@
 # 设计文档索引
 
-> 状态说明：这些文档描述**目标设计**，不表示对应功能已经完成。当前实现进度见仓库根目录的 [README](../README.md)。
+> 状态说明：这些文档同时包含设计基线、实现说明与证据；当前实现进度见仓库根目录的 [README](../README.md)，第 3 棒完成情况见 [handoff-3.md](handoff-3.md)。
 
 ## 当前执行基准
 
 - 推进方式：**A → B → C → D 四棒接力**，不按固定周数排。
 - 执行顺序和踩分点主责以 [project_order.md](project_order.md) 为准；每棒结束生成 `handoff-X.md`。
 - 每台电脑本地 MySQL 数据库名为 `bookcycle`；共享联调库和最终演示环境见 [environment.md](environment.md)。
-- 数据库地基和后端主流程均已通过本机测试。[B 的交接说明](handoff-2.md) 列出了验证命令、演示账号、已知差异和后续分工。正式权限及备份恢复仍待验收。
+- 数据库地基、后端主流程和 C 的 Vue 3 前端均已通过本机联调和浏览器走查。[B 的交接说明](handoff-2.md) 和 [C 的交接说明](handoff-3.md) 列出验证命令、演示账号、已知差异和后续分工。正式权限及备份恢复仍待 D。
 
 ## 建议阅读顺序
 
@@ -19,7 +19,8 @@
 6. [数据字典](data_dictionary.md)：核对表、字段、主外键、索引及数据库对象。
 7. [四人分工](division.md)：确认四棒角色、复核关系和协作约定。
 8. [S1—S21 验收对照](acceptance.md)：查看每个踩分点的计划证据与责任角色。
-9. [交棒记录模板](handoff-template.md)：每棒结束时按统一格式留下交棒说明。
+9. [第 3 棒交接](handoff-3.md)：C 的前端、AI、验收中心、demo 步骤和证据位置。
+10. [交棒记录模板](handoff-template.md)：每棒结束时按统一格式留下交棒说明。
 
 ## 文档清单
 
@@ -37,9 +38,11 @@
 | [verification.md](verification.md) | 阶段二 SQL 层的导入、视图、索引、完整性、过程/触发器验证记录 | A 提供，D 复核 |
 | [handoff-1.md](handoff-1.md) | 第 1 棒 A 的交棒说明、复跑命令与依赖 | A 主责 |
 | [handoff-2.md](handoff-2.md) | 第 2 棒 B 的启动、测试、并发证据及遗留问题 | B 主责 |
-| [api.md](api.md) | HTTP 接口、演示流程与错误处理 | B 提供，C 联调 |
+| [handoff-3.md](handoff-3.md) | 第 3 棒 C 的前端启动、demo 步骤、走查结果和已知问题 | C 主责 |
+| [api.md](api.md) | HTTP 接口、演示流程、AI 估价接口与错误处理 | B 提供，C 联调并补 AI 接口 |
 | [preflight.md](preflight.md) | 阶段一 D 的环境、临时库四项预检与数据生成验证 | D 主责 |
-| `assets/` | ER 图片、界面截图和验收截图 | 各模块负责人 |
+| [evidence/phase4/](evidence/phase4/) | C 端浏览器走查、修复记录和导入测试 CSV | C 主责 |
+| `assets/` | ER 图片、C 端界面截图和验收截图 | 各模块负责人 |
 
 ## 维护约定
 

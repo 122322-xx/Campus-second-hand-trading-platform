@@ -1,6 +1,6 @@
 # 书循环接口手册
 
-供 C 在本机联调。按 [后端说明](../backend/README.md) 启动，访问 [Swagger UI](http://127.0.0.1:8000/docs)。`VITE_API_BASE_URL` 设为 `http://127.0.0.1:8000`，下文业务路径均加 `/api` 前缀。健康检查 `/health` 和 `/health/db` 直接访问。
+前后端联调手册；C 已在第 3 棒按此完成页面联调，D 可直接据此复核。按 [后端说明](../backend/README.md) 启动，访问 [Swagger UI](http://127.0.0.1:8000/docs)。`VITE_API_BASE_URL` 设为 `http://127.0.0.1:8000`，下文业务路径均加 `/api` 前缀。健康检查 `/health` 和 `/health/db` 直接访问。
 
 ## 先跑通一单
 
@@ -66,6 +66,7 @@
 | GET `/admin/events`、`/admin/audit` | 管理员、审计员 | 分页，分别按 `order_id` 或 `listing_id` 过滤。可传 `start,end`，含起不含止，例 `2026-12-26T09:00:00`。改价的 `detail_json` 是 JSON 字符串 |
 | POST `/admin/expire` | 管理员 | 不带参数。按数据库当前时间批量释放已到期且未确认的预约，返回 `expired_orders`。会影响所有符合条件的记录 |
 | POST `/admin/import/{resource}` | 管理员 | multipart 表单字段 `file`，UTF-8 CSV，最多 2 MiB、2000 条数据。返回 `resource,inserted,skipped,audit_id` |
+| POST `/ai/price-advice` | 学生 | 请求 `{"listing_id": 123}`。读取同 ISBN/成色样本，不足时回退课程/分类；返回建议区间、理由、置信度和样本摘要，并写入 `ai_advice` |
 
 CSV 文件首行必须按下表顺序排列。可在最前面加对应的主键列。若主键及数据完全相同就跳过，冲突或出错则整批回滚。用户、角色和交易历史仅由本机初始化脚本导入。
 
@@ -74,6 +75,59 @@ CSV 文件首行必须按下表顺序排列。可在最前面加对应的主键�
 | categories | `category_id` | `category_name,description,sort_order` |
 | courses | `course_id` | `course_code,course_name` |
 | books | `book_id` | `isbn,title,author,category_id,course_id` |
+
+## AI 估价
+
+`POST /api/ai/price-advice` 只接受已发布的公开挂牌 ID，由第 2 棒约定、第 3 棒 C 在 2026-12-26 补齐实现。接口先查 `v_ai_price_sample` 的最近 180 天样本：
+
+1. 同 ISBN + 同成色；样本不足 5 条时依次回退到同课程 + 成色、同分类 + 成色、同课程全部成色、同分类全部成色。
+2. 所有样本仍不足时，只参考当前挂牌售价，并在响应中标记 `samples.basis = "listing_only"`。
+3. `AI_MODE=mock` 时使用可复现的规则估价；`AI_MODE=real` 时调用 `LLM_API_BASE` 的 `/chat/completions`（若基址已经以该路径结尾则不重复拼接）。
+4. 模型调用超时、网络失败、返回非 JSON 或未通过服务端校验时，自动回退到同一套规则估价，响应中 `fallback=true` 且带 `fallback_reason`；缺少 `LLM_API_KEY` 等真实模式配置则返回 503 `CONFIG_ERROR`，不假装成功。
+5. 成功后把模型、提示词版本、输入摘要、输出 JSON 和耗时写入 `ai_advice`。输出价格被限制在 1 元与挂牌原价之间，且保证 `low <= suggested <= high`。
+
+请求示例：
+
+```json
+{ "listing_id": 832 }
+```
+
+响应示例（金额和样本是实际查询结果，数值会随数据库状态变化）：
+
+```json
+{
+  "mode": "mock",
+  "fallback": false,
+  "fallback_reason": null,
+  "model_name": "mock-rule-v1",
+  "prompt_version": "price-v1",
+  "low": 34.71,
+  "suggested": 42.96,
+  "high": 53.98,
+  "reasons": [
+    "同 ISBN、同成色样本不足 5 条，已回退到同分类、同成色，共 10 条。",
+    "样本中位价 ¥42.96，四分位区间 ¥34.71 — ¥53.98。"
+  ],
+  "confidence": 0.75,
+  "samples": {
+    "count": 10,
+    "median": 42.96,
+    "q1": 34.71,
+    "q3": 53.98,
+    "min": 13.89,
+    "max": 61.58,
+    "average": 42.91,
+    "basis": "category_condition",
+    "window_days": 180
+  },
+  "advice_id": 3,
+  "listing_id": 832,
+  "latency_ms": 8,
+  "created_at": "2026-12-26T18:13:31"
+}
+```
+
+`samples.basis` 可取 `isbn_condition`、`course_condition`、`category_condition`、`course_all_conditions`、`category_all_conditions` 或 `listing_only`。接口只应接收脱敏书目、成色和聚合样本；不要把学号、手机号或卖家身份发给外部模型。`ai_advice` 的 `output_json` 保存同一份建议内容，`input_digest` 为输入信息的 SHA-256 摘要。
 
 ## 错误处理
 

@@ -112,6 +112,8 @@ mysql --login-path=local --default-character-set=utf8mb4 --table < db/08_queries
 
 ## 6. 明确未做 / 依赖其他成员
 
+> 以下为阶段二结束时的状态；B、C 的后续交付与验证见 [handoff-2](handoff-2.md) 和 [handoff-3](handoff-3.md)。
+
 - **S17—S20 仍为待实现**：本阶段未创建 `db/06_dac.sql`、`db/09_backup_restore.sql`、`scripts/backup_db.ps1`、`scripts/restore_db.ps1`；阶段一预检和本文件不替代 D 的正式权限、备份、恢复验收。阶段一仅运行过一次性、临时库的预检实验。
 - **S2 的管理端上传接口**：CSV 校验与 CLI 导入已完成；浏览器上传、事务回滚提示等 API/页面由 B/C 接入。
 - **S3、S6**：`db/08_queries.sql` 已提供连接、分组、子查询、`EXISTS`、窗口函数、分页排序样例并执行通过；C 仍需把它接入查询、统计、AI/验收页面，C 的页面与验收中心未实现。

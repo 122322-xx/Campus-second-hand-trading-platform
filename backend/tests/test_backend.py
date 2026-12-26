@@ -272,3 +272,40 @@ def test_catalog_admin_and_keywords(api, users):
         with transaction() as db:
             db.execute("DELETE FROM book WHERE book_id=%s AND title=%s", (bid, term))
             db.execute("DELETE FROM hot_keyword_cache WHERE keyword=%s", (term,))
+
+
+def test_ai_price_advice_mock_and_provider_fallback(api, users, monkeypatch):
+    with fixtures() as tag:
+        lid = publish(api, users[4], tag)
+        try:
+            mock = check(api.post("ai/price-advice", headers=users[5], json={"listing_id": lid}))
+            assert mock["mode"] == "mock" and mock["fallback"] is False
+            assert 1 <= mock["low"] <= mock["suggested"] <= mock["high"] <= 88.50
+            assert 1 <= len(mock["reasons"]) <= 5 and 0 <= mock["confidence"] <= 1
+            assert mock["samples"]["count"] >= 1 and mock["samples"]["basis"]
+            assert mock["advice_id"] > 0 and mock["created_at"]
+            with transaction() as db:
+                row = db.one("""SELECT listing_id,model_name,prompt_version,input_digest,output_json,latency_ms
+                                FROM ai_advice WHERE advice_id=%s""", (mock["advice_id"],))
+                assert row["listing_id"] == lid and row["model_name"] == "mock-rule-v1"
+                assert row["prompt_version"] == "price-v1" and len(row["input_digest"]) == 64
+                stored = row["output_json"] if isinstance(row["output_json"], dict) else json.loads(row["output_json"])
+                assert stored["suggested"] == mock["suggested"] and row["latency_ms"] >= 0
+
+            assert check(api.post("ai/price-advice", json={"listing_id": lid}), 401, "LOGIN_REQUIRED")
+            check(api.post("ai/price-advice", headers=users[3], json={"listing_id": lid}), 403, "FORBIDDEN")
+            check(api.post("ai/price-advice", headers=users[5], json={"listing_id": 999999999}), 404, "NOT_FOUND")
+
+            # A configured real provider that cannot be reached must return the rule result with fallback=true.
+            monkeypatch.setenv("AI_MODE", "real")
+            monkeypatch.setenv("LLM_API_BASE", "http://127.0.0.1:1/v1")
+            monkeypatch.setenv("LLM_API_KEY", "sk-local-test-only")
+            monkeypatch.setenv("LLM_MODEL", "local-test-model")
+            monkeypatch.setenv("AI_TIMEOUT_SECONDS", "1")
+            fallback = check(api.post("ai/price-advice", headers=users[5], json={"listing_id": lid}))
+            assert fallback["mode"] == "real" and fallback["fallback"] is True
+            assert fallback["model_name"] == "local-test-model" and fallback["fallback_reason"]
+            assert 1 <= fallback["low"] <= fallback["suggested"] <= fallback["high"] <= 88.50
+        finally:
+            with transaction() as db:
+                db.execute("DELETE FROM ai_advice WHERE listing_id=%s", (lid,))
