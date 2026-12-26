@@ -61,6 +61,7 @@
 - 定时任务：[scheduled_task.txt](evidence/phase5/scheduled_task.txt)（Windows 每日任务实际运行成功，backup_record #7）。
 - 管理员页面：[admin-backup.png](assets/admin-backup.png) 与 [UI 走查](evidence/phase5/ui_verification.md)；接口集成测试在 `backend/tests/test_backend.py`，D 复跑 `pytest` **10 passed**，`npm run build` 成功。
 - D 复核：刷新当前 main 的 `db/04_procedures.sql`；复跑 B 并发/乐观锁/隔离实验全部 PASS；Q9 三项违规为 0。复跑摘要见 [final_checks.txt](evidence/phase5/final_checks.txt)。
+- 真实 AI 后续联调：[ai_real_call.txt](evidence/phase5/ai_real_call.txt)（本机真实 DeepSeek key；API advice #7 与浏览器 advice #8 均 `mode=real`、`fallback=false`、`model_name=deepseek-flash`，JSON 校验通过、落库可查）；真实模型页面截图 [ai-price-advice-real.png](assets/ai-price-advice-real.png)。密钥不写入仓库或证据。
 
 ### 阶段二实际证据（2026-12-26）
 
@@ -149,8 +150,8 @@
 - [ ] 现场演示环境有离线数据库备份、录屏和关键查询截图（离线备份文件、截图已具备；课程未要求提交录屏，答辩前可按需补录）。
 - [ ] 四个人的本地 MySQL 都能用同一套 `db/` 脚本重建 `bookcycle`。
 - [x] Git 跟踪清单只有 `.env.example`，没有真实 `.env`、`backend/.env`、`frontend/.env.local` 或 AI key（本机被忽略的 `.env` 仅用于运行）。
-- [ ] 共享库或最终演示机已验证 mock 与 real 两种 AI 模式（至少 mock 可兜底）。
+- [x] 最终演示机已验证 mock 与 real 两种 AI 模式（mock 可离线兜底；real 真实调用证据见 `evidence/phase5/ai_real_call.txt`）。
 - [x] 报告中的分工与 [division.md](division.md) 和 [project_order.md](project_order.md) 一致。
 - [x] 所有链接、截图和脚本路径在最终提交前已检查。
 
-> 未勾选项为需小组现场确认或本次明确记录的非阻塞限制：成员姓名/答辩排练由小组补充；其他三台机器的本地重建、录屏与真实 AI provider 成功调用不在本机 D 交付证据内。见 [handoff-4.md](handoff-4.md) 第“关键约束、遗留与交接说明”节。
+> 未勾选项为需小组现场确认或非阻塞限制：成员姓名/答辩排练由小组补充；其他三台机器的本地重建与录屏不在本机 D 交付证据内。AI real 已在本机用真实 DeepSeek provider 成功联调，详见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。其余边界见 [handoff-4.md](handoff-4.md) 第“关键约束、遗留与交接说明”节。

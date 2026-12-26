@@ -154,5 +154,5 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调；
 
 1. 向任课教师确认四人组是否允许，并确定答辩安排。
 2. D 的代码、脚本、测试、证据、报告和 PPT 已完成并合并到本地 `main`；完整复跑命令与证据索引见 [handoff-4](docs/handoff-4.md)。
-3. 答辩现场使用 `AI_MODE=mock` 即可；若临时启用 `real`，需要现场网络和真实 provider key。演前按 [答辩 PPT 说明](ppt/README.md) 检查数据库、FastAPI、Vite 与离线备份。
-4. 课程演示之外的真实 AI 成功调用、Workbench GUI 演练和跨机重建仍属于明确记录的交付边界；详见 [report.md](docs/report.md) 第 11 节。
+3. 答辩现场默认使用 `AI_MODE=mock` 即可；真实模式已在本机用 DeepSeek 完成 API + 浏览器两次成功联调（`mode=real`、`fallback=false`，见 [ai_real_call.txt](docs/evidence/phase5/ai_real_call.txt)），若现场切到 `real` 仍需要网络、额度和本机 `backend/.env` 中的 key。演前按 [答辩 PPT 说明](ppt/README.md) 检查数据库、FastAPI、Vite 与离线备份。
+4. 真实 AI 已完成 API + 浏览器两次成功联调，见 [ai_real_call.txt](docs/evidence/phase5/ai_real_call.txt)；Workbench GUI 演练和跨机重建仍属于明确记录的交付边界，详见 [report.md](docs/report.md) 第 11 节。

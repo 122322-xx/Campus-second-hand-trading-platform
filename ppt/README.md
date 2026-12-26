@@ -19,17 +19,18 @@
 | 8 | 并发与事务 | 两买家一成一败；同键重放同订单；同版本改价冲突；隔离实验；D 复跑 PASS、Q9=0 | 1:10 |
 | 9 | 数据准备与安全存储 | 10 CSV、固定种子；学生 240/书目 320/挂牌 900/订单 725/评价 240；密码与手机号保护 | 0:50 |
 | 10 | 核心页面实景（一） | 首页与发布两大截图（从 175×108 放大为 404×249，各占半页，方便投屏） | 0:45 |
-| 11 | AI 估价 | 用 grid 图文分栏完整展示 AI 页面（不裁切、不遮挡）；脱敏样本 820；mock/回退说明；真实模型联调状态见实测记录 | 0:50 |
+| 11 | AI 估价 | 用 grid 图文分栏完整展示真实模型页面（不裁切、不遮挡）；真实 DeepSeek 成功：`mode=real`、`fallback=false`，API #7 / 浏览器 #8；建议 ¥35.00/¥43.00/¥53.98、置信度 78%、`deepseek-flash`；mock 可离线兜底 | 0:50 |
 | 12 | 核心页面实景（二） | 预约订单与数据洞察两大截图，同样放大为约 404×249 | 0:45 |
 | 13 | DAC 最小权限 | 四账号授权/拒绝实测；临时 `WITH GRANT OPTION` 转授与 REVOKE 失效（1044） | 1:00 |
 | 14 | 备份与恢复证据 | 影子表 900 行、隔离库 5058 行、review 240→237→240、mysqlimport 25 行；定时任务成功 | 1:10 |
 | 15 | 管理员备份页 | 真实 FastAPI+Vite 截图；三按钮解除占位；页面显示 SHA-256 与 `RESTORE_DRILL`；实测提示“1 表/900 行” | 0:50 |
-| 16 | 验证结果与总结 | pytest 10 passed、build 成功、并发/隔离 PASS、Q9=0；明确交付边界 | 0:50 |
+| 16 | 验证结果与总结 | pytest 10 passed、build 成功、并发/隔离 PASS、Q9=0；真实 AI 成功（API+浏览器两次）；明确剩余边界 | 0:50 |
 | 17 | 谢谢 · 欢迎提问 | Q&A；可现场打开 `/admin?tab=backup` | 0:20 |
 
 ## 使用的真实截图
 
-- [首页](../docs/assets/home-browse.png)、[发布](../docs/assets/publish-form.png)、[订单待确认](../docs/assets/order-detail-pending.png)、[数据洞察图表](../docs/assets/insights-charts.png)、[AI 估价](../docs/assets/ai-price-advice.png)：C 阶段真实本地走查。
+- [首页](../docs/assets/home-browse.png)、[发布](../docs/assets/publish-form.png)、[订单待确认](../docs/assets/order-detail-pending.png)、[数据洞察图表](../docs/assets/insights-charts.png)：C 阶段真实本地走查；旧 [AI 估价（mock）](../docs/assets/ai-price-advice.png) 保留作对照。
+- [AI 估价真实模型成功页](../docs/assets/ai-price-advice-real.png)：D 后续在 `AI_MODE=real` 下点击生成后的真实截图，显示“真实模型”、建议 ¥35.00/¥43.00/¥53.98、置信度 78%、留痕 #8、`deepseek-flash`；用于第 11 页；证据 [phase5/ai_real_call.txt](../docs/evidence/phase5/ai_real_call.txt)。
 - [备份与恢复页完整截图](../docs/assets/admin-backup.png)：D 真实浏览器点击 SQL 导出与恢复演练后的结果，见 [phase5/ui_verification.md](../docs/evidence/phase5/ui_verification.md)。
 - [备份页顶部裁切](../docs/assets/admin-backup-top.png)：由完整截图裁切而来，仅用于第 15 页；不改动原始证据图。
 
@@ -39,7 +40,7 @@
 - [ ] 演示电脑的 MySQL、FastAPI（127.0.0.1:8000）、Vue/Vite（127.0.0.1:5173）已启动
 - [ ] 主流程和 D 的备份页均已在演示环境验证
 - [ ] 双连接抢单结果稳定：只生成一单（可现场 `scripts/concurrency_claim.py`）
-- [x] AI 不可用时规则回退可用，mock 可离线兜底（真实 provider 不承诺）
+- [x] AI real 已用真实 DeepSeek 配置完成 API + 浏览器两次成功联调（`mode=real`、`fallback=false`，#7/#8）；mock 可离线兜底，真实失败自动回退规则
 - [x] 备份在隔离库恢复、删除后恢复均已实际通过并可核对行数/校验和
 - [x] PPT 含具体四人分工页和多页真实实验/界面证据
 - [x] 已准备离线截图与数据库备份；完整 `.sql`/导出文件保留在被忽略目录，不提交 Git
@@ -53,4 +54,4 @@
 - [x] 实验证据页、已知限制与交付边界
 - [ ] 排练与现场录屏（答辩前小组自行完成；本机 PPT 渲染已检查 17 页）
 
-> 备注（后续版式修复）：第 10、12 页把四张核心页面拆成两页、每页两张；截图由 gallery 的 175×108 pt 放大到 404×249 pt，不再拥挤。第 11 页 AI 页面改为与其他证据页相同的图文网格，完整截图按比例显示、不再被 `split` 裁切遮住。第 15 页完整截图保持原样，只用顶部裁切版放入版面。
+> 备注（后续版式修复）：第 10、12 页把四张核心页面拆成两页、每页两张；截图由 gallery 的 175×108 pt 放大到 404×249 pt，不再拥挤。第 11 页 AI 页面改为与其他证据页相同的图文网格，完整截图按比例显示、不再被 `split` 裁切遮住；截图已替换为真实模型成功结果 `ai-price-advice-real.png`。第 15 页完整截图保持原样，只用顶部裁切版放入版面。

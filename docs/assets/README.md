@@ -12,6 +12,7 @@
 | `insights-overview.png` | S3/S6 数据洞察页顶部指标与查询说明 | 同上 |
 | `insights-charts.png` | 课程成交均价、分类分布与月度趋势图 | 同上 |
 | `ai-price-advice.png` | AI 估价页的建议区间、理由、置信度和样本 | 同上 |
+| `ai-price-advice-real.png` | AI 估价页真实模型成功结果：真实模型标记、建议 ¥35.00/¥43.00/¥53.98、置信度 78%、留痕 #8、deepseek-flash | 2026-12-26 D 在 `AI_MODE=real` 真实后端上以演示买家 0005 点击生成后整页截图；证据见 [ai_real_call.txt](../evidence/phase5/ai_real_call.txt) |
 | `publish-form.png` | 教材发布表单与实时预览 | 同上 |
 | `order-detail-pending.png` | 买家预约成功后的订单详情（待卖家确认） | 同上 |
 | `admin-overview.png` | 验收中心总览与 S1—S21 入口页 | 同上 |

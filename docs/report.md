@@ -9,7 +9,7 @@
 
 ## 摘要
 
-“书循环”是面向校园二手教材的线上预约、线下见面交易平台，不接入真实支付。系统围绕“教材可循环、同一挂牌不超卖、交易可追溯、权限与恢复可验证”设计：数据库使用 16 张表、4 个视图、3 个存储过程、4 个触发器；后端提供认证、RBAC、发布、搜索、预约、确认、完成、评价与 AI 估价；前端把主流程、统计视图和验收中心做成可操作页面。第 4 棒 D 补齐了最小权限账号、SQL 表级导出、`mysqldump`/`mysql`/`mysqlimport` 客户端恢复、Windows 任务计划、管理员备份按钮与恢复演练证据。最终复跑后端 **10 passed**，前端生产构建成功，三项完整性检查均为 0。
+“书循环”是面向校园二手教材的线上预约、线下见面交易平台，不接入真实支付。系统围绕“教材可循环、同一挂牌不超卖、交易可追溯、权限与恢复可验证”设计：数据库使用 16 张表、4 个视图、3 个存储过程、4 个触发器；后端提供认证、RBAC、发布、搜索、预约、确认、完成、评价与 AI 估价；前端把主流程、统计视图和验收中心做成可操作页面。第 4 棒 D 补齐了最小权限账号、SQL 表级导出、`mysqldump`/`mysql`/`mysqlimport` 客户端恢复、Windows 任务计划、管理员备份按钮与恢复演练证据。最终复跑后端 **10 passed**，前端生产构建成功，三项完整性检查均为 0；随后用本机真实 DeepSeek 配置完成 AI real 模式两次成功联调（API 与浏览器各一次，`fallback=false`，留痕 #7/#8）。
 
 ## 1. 背景、痛点与目标
 
@@ -83,7 +83,7 @@
 3. **确认/取消/完成**：卖家确认，买家或相关方按状态机完成；超时任务释放挂牌。订单版本号同时支持乐观锁检查。
 4. **评价**：仅已完成订单的买家可评价，触发器校验订单状态与参与者。
 5. **改价**：卖家携带 version 改价；同版本两个请求只能一个成功，触发器记旧值/新值审计。
-6. **数据洞察与 AI 估价**：报表读取 `v_course_price_stats` / `v_public_listing`；AI 默认 `AI_MODE=mock`，读取 `v_ai_price_sample`，返回区间、理由、置信度并写入 `ai_advice`。real 模式具备配置校验与超时/解析失败的规则回退；本次未连接真实外部模型。
+6. **数据洞察与 AI 估价**：报表读取 `v_course_price_stats` / `v_public_listing`；AI 默认 `AI_MODE=mock`，读取 `v_ai_price_sample`，返回区间、理由、置信度并写入 `ai_advice`。2026-12-26 使用真实 DeepSeek 配置（模型名 `deepseek-flash`）完成 real 模式联调：API 调用返回 HTTP 200、`mode=real`、`fallback=false`、建议区间 35.00—53.00 元（留痕 #7）；浏览器页面选择同一挂牌并点击“生成估价建议”显示“真实模型”，建议 35.00/43.00/53.98 元、置信度 78%（留痕 #8）。真实 provider 失败、超时、格式/校验错误时回退规则；详细证据见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。
 7. **验收中心**：管理员从页面查看对象/索引/审计/事件、导入 CSV、触发 S21 并发实验，并操作备份与恢复演练。
 
 ## 7. 自主存取控制（D / S20）
@@ -135,6 +135,7 @@
 
 - 后端：`pytest backend/tests -q` → **10 passed in 15.67s**（9 项既有 + D 新增真实备份/恢复 API 1 项）。D 先重跑了当前 `main` 的 `db/04_procedures.sql`，再跑当前 B 套件。
 - 前端：`npm run build` 成功（Vite 8.4.6；仅 chunk 体积提示）。真实浏览器中管理员登录、备份页加载、SQL 导出、影子恢复、刷新留痕通过。
+- 真实 AI：本机 `AI_MODE=real`，DeepSeek 兼容接口返回成功；API 与浏览器两次调用均为 `mode=real`、`fallback=false`，`ai_advice` #7/#8 的 `model_name=deepseek-flash`、JSON 合法，建议区间与理由通过服务端校验。浏览器真实结果截图见 [ai-price-advice-real.png](assets/ai-price-advice-real.png)，API/UI/数据库证据见 [ai_real_call.txt](evidence/phase5/ai_real_call.txt)。
 - S21 复跑：`concurrency_claim.py` PASS（不同买家一成一败、同键重试同订单）；`optimistic_lock_demo.py` PASS（同版本仅一个改价成功，含改价审计）；`isolation_demo.py` PASS（READ COMMITTED 四类实验及 READ UNCOMMITTED 对照）。
 - 数据完整性：Q9 的 `active_order_conflict`、`listing_status_mismatch`、`review_order_mismatch` 三项违规计数均为 **0**。
 - 最终种子计数仍为：listing 900、trade_order 725、order_event 725、student_user 240、book 320、review 240。
@@ -153,7 +154,7 @@
 
 ## 11. 已知限制与后续改进
 
-1. **AI real 模式**：未连接真实外部模型做成功调用；mock 模式、配置缺失与 provider 不可达时的规则回退已测试。正式演示默认用 mock，现场无需网络与 key。
+1. **AI real 模式的验证范围**：已在本机用真实 DeepSeek provider 成功联调两次并落库；真实模型输出具有非确定性，且依赖外部网络、额度与有效 key，所以正式演示默认仍用 mock 与规则回退，切到 real 需要现场配置 `AI_MODE=real` 和本机 `backend/.env` 中的三项 `LLM_*`。密钥不进入仓库与证据文件。
 2. **图片**：目前只接受 HTTP(S) 图片地址，不含二进制上传、压缩或 CDN；不属于 P0。
 3. **浏览器自动化**：仓库未提交 Playwright/Cypress 端到端套件；C 的浏览器走查和 D 的备份页真实走查均留证据，接口与构建有自动化测试。
 4. **MySQL Workbench GUI**：本机安装 8.0，自带的 `mysql.exe`/`mysqldump.exe` 已完成真实备份与隔离恢复；没有在 GUI 内录入口令、执行 Data Export/Import 并截图。可复现证据以命令行客户端为准。
