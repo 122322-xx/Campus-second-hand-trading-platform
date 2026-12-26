@@ -110,6 +110,6 @@ C 阶段自测结果：`npm run build` 通过；后端 `9 passed`（包含新增
 
 - D 已接入备份触发与恢复演练，前端只展示真实接口返回的 `backup_record`/`operation_audit` 与错误状态，不会假造成功。
 - 图片字段接收 HTTP(S) 地址，不含二进制文件上传与对象存储。
-- AI real 模式未在本机用真实 key 完成联调；mock 与“provider 不可达时的规则回退”已通过测试，必须用真实环境补一次 real 成功证据。
+- AI real 已由 D 后续用本机真实 DeepSeek 配置完成 API + 浏览器两次成功联调（`mode=real`、`fallback=false`，`advice #7/#8`；真实页面截图见 [ai-price-advice-real.png](../docs/assets/ai-price-advice-real.png)，证据见 [phase5/ai_real_call.txt](../docs/evidence/phase5/ai_real_call.txt)）。`AI_MODE=mock` 仍可离线兜底，provider 失败时后端回退规则并返回 `fallback=true`；真实 key 只在本机 `backend/.env`，不进入前端或仓库。
 - 应用账号枚举不到触发器时，验收中心只能显示空列表并引导查看事件/审计。
 - 浏览器会话中的并发演示需要输入合成账号密码；该密码只存在于页面内存，不写入 localStorage 或日志。

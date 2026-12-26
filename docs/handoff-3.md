@@ -1,6 +1,6 @@
 # 第 3 棒交接记录 · C 前端与现场演示
 
-> 后续状态（D 最终收口）：本文件是 C 交付时的记录；“备份按钮禁用/待 D”已被 [handoff-4](handoff-4.md) 的正式 DCL、备份恢复 API、功能按钮和浏览器走查替代。D 复跑后端 10 passed、前端 build 成功。
+> 后续状态（D 最终收口）：本文件是 C 交付时的记录；“备份按钮禁用/待 D”已被 [handoff-4](handoff-4.md) 的正式 DCL、备份恢复 API、功能按钮和浏览器走查替代。D 复跑后端 10 passed、前端 build 成功。C 交付时 AI real 尚无真实 key；D 后续已用本机真实 DeepSeek 配置完成 API + 浏览器两次成功联调（`mode=real`、`fallback=false`，advice #7/#8），证据见 [phase5/ai_real_call.txt](evidence/phase5/ai_real_call.txt)，真实页面截图见 [ai-price-advice-real.png](assets/ai-price-advice-real.png)。
 
 **2026-12-26** · 分支 `feat/frontend-C`，基于合并 A+B 后的 `main@d4d2aa1` · 对应 [项目顺序表](project_order.md) 第 3 棒和 [验收表](acceptance.md) S3、S6。
 
@@ -86,7 +86,7 @@ npm.cmd run build
 ## 未解决问题
 
 - S17—S20 仍由 D 负责：`backup_record` 当前为空，验收中心 `/admin?tab=backup` 的「触发备份」「恢复演练」禁用，等待 D 的 SQL/客户端备份恢复脚本与 `/api/admin/backup` 接口；不要把它当作已完成。
-- AI real 模式未用真实 key 做成功联调；已通过的是 mock 模式，以及 provider 不可达时的规则回退。真实环境需要补一次 `AI_MODE=real` 成功证据。
+- （C 交付时状态，已由 D 后续解决）当时 AI real 模式未用真实 key 做成功联调；已通过的是 mock 模式，以及 provider 不可达时的规则回退。D 已补 `AI_MODE=real` 成功证据，见 [phase5/ai_real_call.txt](evidence/phase5/ai_real_call.txt)。
 - 应用连接 `cx_app` 枚举不到触发器元数据，`/admin?tab=objects` 可能显示 0 个触发器；页面已解释，S16 的实际效果用事件/审计复核。正式 DCL 由 D 补齐。
 - 图片只支持填写 HTTP(S) 地址，不包含二进制上传与对象存储。
 - 没有自动化浏览器 E2E 测试；现有证据是手工浏览器走查与后端 `pytest`。
