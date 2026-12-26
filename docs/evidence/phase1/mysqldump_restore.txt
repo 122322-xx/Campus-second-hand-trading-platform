@@ -1,0 +1,39 @@
+﻿Preflight 3: mysqldump export then restore on a disposable local database
+Executed: 2026-12-26 (local MySQL 8.0.35, login-path=local)
+No shared or business database is used.
+
++------------------+-------------------+
+| row_count_before | amount_sum_before |
++------------------+-------------------+
+|                3 |             61.25 |
++------------------+-------------------+
+mysql_setup_exit=0
+mysqldump_exit=0
+dump_file=D:\git\数据库实验\大作业\Campus-second-hand-trading-platform\backups\preflight\bookcycle_preflight_dump.sql
+dump_bytes=1722
+dump_sha256=1c211ec0b7f811358a2fe034d4980bf59c7d02eaf0796dfa304fffdbff61cf25
+dump_contains_create_table=True
+dump_contains_restore_probe=True
+
+SQL used to simulate data loss: DROP TABLE restore_probe;
++-------------------+
+| tables_after_drop |
++-------------------+
+|                 0 |
++-------------------+
+
+Restore command: mysql ... bookcycle_preflight_dump --execute="source <ASCII temp copy>"
+mysql_restore_exit=0
+mysql_verify_exit=0
++-----------------+------------------+
+| row_count_after | amount_sum_after |
++-----------------+------------------+
+|               3 |            61.25 |
++-----------------+------------------+
++----------+--------------------+--------+
+| probe_id | note               | amount |
++----------+--------------------+--------+
+|        1 | 恢复前第一行       |  10.50 |
+|        2 | 第二行             |  20.75 |
+|        3 | 第三行             |  30.00 |
++----------+--------------------+--------+

@@ -1,0 +1,24 @@
+﻿Preflight 4: LOAD DATA INFILE import of data/categories.csv
+Executed: 2026-12-26 (local MySQL 8.0.35, login-path=local)
+Server-side input path: C:/ProgramData/MySQL/MySQL Server 8.0/Uploads/bookcycle_preflight/categories.csv
+Note: LOAD DATA LOCAL is not used; the sample file is copied under secure_file_priv.
++---------------+
+| imported_rows |
++---------------+
+|            10 |
++---------------+
++-------------+-----------------------------+------------+
+| category_id | category_name               | sort_order |
++-------------+-----------------------------+------------+
+|           1 | 计算机与数据库              |         10 |
+|           2 | 数学基础                    |         20 |
+|           3 | 外语学习                    |         30 |
+|           4 | 物理与电子                  |         40 |
+|           5 | 经济管理                    |         50 |
+|           6 | 人文与写作                  |         60 |
+|           7 | 考研与考证                  |         70 |
+|           8 | 软件工程                    |         80 |
+|           9 | 人工智能与数据科学          |         90 |
+|          10 | 通识与拓展                  |        100 |
++-------------+-----------------------------+------------+
+mysql_exit=0
