@@ -84,6 +84,13 @@ pwsh -NoProfile -File scripts\register_backup_task.ps1
 - `db/09_backup_restore.sql` 是模板，必须由 `run_sql_backup_demo.ps1` 替换路径后执行；MySQL 8.0 不支持动态 PREPARE `LOAD DATA`。`restore_db.ps1` 的整库校验排除自引用运行日志 `backup_record`，其余 15 张稳定表及 4 视图/3 过程/4 触发器比对一致。
 - 定时任务实测记录在 [docs/evidence/phase5/scheduled_task.txt](../docs/evidence/phase5/scheduled_task.txt)；完整 D 命令、输出和限制见 [handoff-4.md](../docs/handoff-4.md)。
 
+## 自动浏览器 E2E smoke（后续补充）
+
+- [e2e_smoke.mjs](e2e_smoke.mjs)：只用 Node.js 24 内置 `fetch`/`WebSocket` 驱动本机 Chrome 的 DevTools Protocol，不依赖 Playwright/Puppeteer，也不需要额外 npm/pip 包。
+- 从仓库根运行：`node scripts\e2e_smoke.mjs --output docs\evidence\phase6\e2e_smoke.txt`。脚本会复用已运行的 FastAPI/Vite；若端口未启动则由脚本启动，结束时清理自己启动的 uvicorn、Vite 与 headless Chrome。
+- 自动启动后端时只在子进程环境覆盖 `AI_MODE=mock`，不修改 `backend/.env`。测试脚本走真实浏览器 UI：买家登录→首页挂牌、打开 AI 页点击估价并核对结果与 `ai_advice` 留痕、管理员登录→备份页三个按钮可用并显示 `backup_record`/恢复审计，同时断言无未捕获页面错误。
+- 2026-12-26 实测 **11 checks passed**，Chrome 159，新增 mock 建议留痕 #11；输出与自动截图为 [e2e_smoke.txt](../docs/evidence/phase6/e2e_smoke.txt) 和 [e2e-admin-backup.png](../docs/evidence/phase6/e2e-admin-backup.png)。这是关键路径 smoke，不替代 C/D 的全量手工走查。
+
 ## 当前状态
 
 - [x] 环境预检脚本（D，阶段一）
@@ -97,4 +104,5 @@ pwsh -NoProfile -File scripts\register_backup_task.ps1
 - [x] 乐观锁冲突脚本（B）
 - [x] 隔离级别实验脚本（B）
 - [x] DAC/备份/恢复/界面/最终证据汇总（D；[phase5](../docs/evidence/phase5/)）
+- [x] 自动浏览器 E2E smoke（D 后续补充，Node 24 + 本机 Chrome CDP，11 checks passed；[phase6](../docs/evidence/phase6/)）
 - [ ] 一键空库初始化脚本（A/B/C/D 脚本已分步可执行；非 P0 阻塞项）

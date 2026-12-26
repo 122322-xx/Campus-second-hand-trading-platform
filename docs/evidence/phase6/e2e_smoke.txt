@@ -1,0 +1,23 @@
+# BookCycle automated browser E2E smoke
+# 时间: 2026/12/26 20:12:18
+# 运行环境: Windows=true; Node=v24.16.0; Chrome via DevTools Protocol
+# 依赖: 仅 Node 内置 fetch/WebSocket + 本机 Chrome；无 Playwright/Puppeteer 安装
+
+[INFO] 后端由脚本启动：AI_MODE=mock（仅覆盖本进程，不修改 backend/.env）
+[INFO] 前端 Vite 由脚本启动
+[INFO] 浏览器: Chrome/159.0.8154.113
+[PASS] 打开登录页
+[PASS] 买家登录并跳转首页
+[PASS] 首页显示数据库挂牌 | 英语四六级（来自真实 listing API）
+[PASS] 打开 AI 估价页
+[PASS] AI 生成建议并写入 ai_advice | advice_id=11；mode=Mock 模式
+[PASS] AI 结果卡显示售价、置信度/理由
+[PASS] AI 结果模式有明确标识 | SUGGESTION 估价结果 Mock 模式 建议低价 ¥34.71 建议售价 ¥42.96 建议高价 ¥53.98 参考区间 ¥34.71 — ¥53.98 · 挂牌原价 ¥98.90 置信度 75% 同 ISBN、同成色样本不足 5 条，已回退到同分类、同成色，共 10 条。 样本中位价 ¥42.96，四分位区间 ¥34.71 — ¥53.98。 挂牌
+[PASS] 管理员备份页三个按钮全部可用 | 整库备份 / 表级 SQL 导出 / 恢复最近成功备份
+[PASS] 备份页显示真实 backup_record 状态与记录
+[PASS] 备份页显示恢复演练/审计入口 | restore=true, audit=true
+[PASS] 页面无未捕获脚本错误 | []
+[INFO] 自动截图: docs\evidence\phase6\e2e-admin-backup.png
+[INFO] AI 测试留痕: ai_advice #11（本次 E2E 启动的后端覆盖 AI_MODE=mock，不改 .env）
+
+RESULT: 11 checks passed; failed=0

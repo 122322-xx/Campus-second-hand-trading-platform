@@ -24,7 +24,7 @@
 | 13 | DAC 最小权限 | 四账号授权/拒绝实测；临时 `WITH GRANT OPTION` 转授与 REVOKE 失效（1044） | 1:00 |
 | 14 | 备份与恢复证据 | 影子表 900 行、隔离库 5058 行、review 240→237→240、mysqlimport 25 行；定时任务成功 | 1:10 |
 | 15 | 管理员备份页（大图） | 真实 FastAPI+Vite 截图的大幅局部：绿色备份控制区（三个真实按钮、backup_record 已完成状态）、最近一次备份和记录表；实测恢复演练 1 张表 / 900 行 | 0:50 |
-| 16 | 验证结果与总结 | pytest 10 passed、build 成功、并发/隔离 PASS、Q9=0；真实 AI 成功（API+浏览器两次）；明确剩余边界 | 0:50 |
+| 16 | 验证结果与总结 | pytest 10 passed、build 成功、Chrome E2E smoke 11 checks passed、并发/隔离 PASS、Q9=0；真实 AI 成功（API+浏览器两次）；交付边界只列 Workbench GUI 待授权演练与跨机/共享库未实测 | 0:50 |
 | 17 | 谢谢 · 欢迎提问 | Q&A；可现场打开 `/admin?tab=backup` | 0:20 |
 
 ## 使用的真实截图

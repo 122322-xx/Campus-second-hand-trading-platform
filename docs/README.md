@@ -48,6 +48,7 @@
 | [preflight.md](preflight.md) | 阶段一 D 的环境、临时库四项预检与数据生成验证 | D 主责 |
 | [evidence/phase4/](evidence/phase4/) | C 端浏览器走查、修复记录和导入测试 CSV | C 主责 |
 | [evidence/phase5/](evidence/phase5/) | D 的 DCL、SQL/客户端备份恢复、mysqlimport、Workbench 自带客户端、定时任务、备份页走查与真实 AI 联调（advice #7/#8） | D 主责 |
+| [evidence/phase6/](evidence/phase6/) | 后续加固：无第三方依赖的 Chrome CDP 自动化 E2E（11 checks passed，含自动截图）；Workbench GUI 授权超时尝试记录 | D 主责 |
 | `assets/` | ER 图片、C 端界面截图和验收截图 | 各模块负责人 |
 
 ## 维护约定
