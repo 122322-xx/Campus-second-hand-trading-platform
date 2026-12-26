@@ -1,7 +1,7 @@
 # S1—S21 验收对照
 
-> 版本 v1.4（阶段四 C 端联调与演示）
-> C 的 Vue 3 主流程、S3/S6 页面、AI 估价、验收中心和浏览器走查已交付；D 的 S17–S20、备份恢复、报告与 PPT 仍待完成。
+> 版本 v1.5（阶段四 C 端联调与演示，追加 DeepSeek 真实联调）
+> C 的 Vue 3 主流程、S3/S6 页面、AI 估价、验收中心和浏览器走查已交付；2026-12-26 追加 DeepSeek real 真调成功。D 的 S17–S20、备份恢复、报告与 PPT 仍待完成。
 > 维护：D 汇总，A/B/C 提供各自模块证据。  
 > 执行顺序与主责以 [project_order.md](project_order.md) 为准。
 
@@ -49,8 +49,9 @@
 
 - [C 的交接记录](handoff-3.md) 给出启动步骤、demo 脚本、验证命令、截图位置和已知问题。
 - [浏览器走查与缺陷修复](evidence/phase4/ui-verification.md)：覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。
-- C 补齐了 `/api/ai/price-advice` 和 `ai_advice` 留痕：`AI_MODE=mock` 可独立演示；`real` 模式调用兼容接口，调用/格式失败回退规则，缺少真实模式配置则明确报 503。`pytest backend\tests -q` 现有 9 项通过，`npm run build` 通过；复跑输出见 [verification.txt](evidence/phase4/verification.txt)。
-- 界面截图：[首页](assets/home-browse.png) · [数据洞察](assets/insights-overview.png) · [图表](assets/insights-charts.png) · [AI 估价](assets/ai-price-advice.png) · [发布](assets/publish-form.png) · [订单详情](assets/order-detail-pending.png) · [验收总览](assets/admin-overview.png) · [并发演示](assets/admin-concurrency.png)。
+- C 补齐了 `/api/ai/price-advice` 和 `ai_advice` 留痕：`AI_MODE=mock` 可独立演示；`real` 模式优先 `LLM_API_KEY`，未填写时读取本机环境变量 `DEEPSEEK_API_KEY`；调用/格式失败回退规则，缺少真实模式配置则明确报 503。2026-12-26 以 `deepseek-flash` / `price-v2` 完成真实调用：列表 #832 返回建议价 ¥43.00、区间 ¥37.50—¥50.00、置信度 72%，`fallback=false`、`provider=deepseek`。详见 [AI 真实联调记录](evidence/phase4/ai-live-deepseek.md)。
+- `pytest backend\tests -q` 现有 11 项通过（新增 real provider 成功路径与 DeepSeek 环境变量配置测试），`npm run build` 通过；复跑输出见 [verification.txt](evidence/phase4/verification.txt)。
+- 界面截图：[首页](assets/home-browse.png) · [数据洞察](assets/insights-overview.png) · [图表](assets/insights-charts.png) · [AI 估价 mock](assets/ai-price-advice.png) · [AI 估价 DeepSeek](assets/ai-price-advice-deepseek.png) · [发布](assets/publish-form.png) · [订单详情](assets/order-detail-pending.png) · [验收总览](assets/admin-overview.png) · [并发演示](assets/admin-concurrency.png)。
 
 ### 阶段二实际证据（2026-12-26）
 

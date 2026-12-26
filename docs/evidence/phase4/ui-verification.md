@@ -9,14 +9,14 @@
 ```powershell
 # 根目录
 .\backend\.venv\Scripts\python.exe -m pytest backend\tests -q
-# 结果：9 passed
+# 结果：11 passed（DeepSeek 追加验证后的全量；首次走查时为 9 passed）
 
 cd frontend
 npm.cmd run build
 # 结果：vite build 成功（有 >500 kB chunk 体积提示，不是错误）
 ```
 
-后端 `pytest` 的新增用例覆盖：AI mock 估价、`ai_advice` 留痕、未登录/审计员/不存在挂牌的拒绝，以及 real provider 不可达时 `mode=real, fallback=true` 的规则回退。
+后端 `pytest` 的用例覆盖：AI mock 估价、`ai_advice` 留痕、未登录/审计员/不存在挂牌的拒绝、real provider 不可达时 `mode=real, fallback=true` 的规则回退；追加用例覆盖 real provider 成功路径和 `DEEPSEEK_API_KEY` 配置回退。
 
 ## 浏览器走查结果
 
@@ -29,7 +29,8 @@ npm.cmd run build
 | 收藏 | 教材详情按钮从「收藏」变为「已收藏」，收藏页出现该挂牌，重复收藏不新增关系 |
 | 完整订单 | 买家 #5 预约挂牌 #160 → 卖家 #4 确认 → 卖家 #4 完成 → 买家 #5 评价 5.0；订单详情出现三条事件和评价。本地测试订单为 #732 |
 | S3 / S6 | 数据洞察页显示指标卡、课程成交价图、分类分布图、月度订单/成交额图和两张明细表；三块 ECharts canvas 实际渲染，表格取真实分页数据 |
-| AI 估价 | 对 listing #832 自动估价：10 条同分类同成色样本、建议区间 ¥34.71—¥53.98、建议价 ¥42.96、置信度 75%；页面显示留痕编号、mock 模式和统计依据 |
+| AI 估价（首次 mock） | 对 listing #832 自动估价：10 条同分类同成色样本、建议区间 ¥34.71—¥53.98、建议价 ¥42.96、置信度 75%；页面显示留痕编号、mock 模式和统计依据 |
+| AI 估价（追加 real） | 2026-12-26 使用本机 `DEEPSEEK_API_KEY` 调用 DeepSeek：页面显示「DeepSeek 在线模型」、`deepseek-flash`、`price-v2`，advice #13 建议价 ¥43.00、区间 ¥37.50—¥50.00、置信度 72%、2689 ms；后端返回 `provider=deepseek, fallback=false`。证据见 [ai-live-deepseek.md](ai-live-deepseek.md) |
 | CSV 导入 | 管理员在分类页上传 [csv-skip-category.csv](csv-skip-category.csv)：现有 `category_id=1` 内容一致，结果为新增 0、跳过 1，审计记录已生成 |
 | 验收中心 | 管理员可查看 21 项导航、数据库对象、索引筛选、事件与审计、CSV 导入、并发实验、备份与恢复；S1—S21 卡片跳转正确 |
 | S21 并发 | 用买家 #5、#6 同时预约 listing #109：一次 HTTP 200、一次 409 `LISTING_NOT_AVAILABLE`；页面判定「一成一败：并发控制生效」；点击清理取消成功订单后挂牌恢复在售 |
@@ -57,7 +58,8 @@ npm.cmd run build
 - [home-browse.png](../../assets/home-browse.png)
 - [insights-overview.png](../../assets/insights-overview.png)
 - [insights-charts.png](../../assets/insights-charts.png)
-- [ai-price-advice.png](../../assets/ai-price-advice.png)
+- [ai-price-advice.png](../../assets/ai-price-advice.png)（首次 mock 走查）
+- [ai-price-advice-deepseek.png](../../assets/ai-price-advice-deepseek.png)（追加 DeepSeek real 联调）
 - [publish-form.png](../../assets/publish-form.png)
 - [order-detail-pending.png](../../assets/order-detail-pending.png)
 - [admin-overview.png](../../assets/admin-overview.png)

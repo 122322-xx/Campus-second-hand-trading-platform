@@ -78,11 +78,12 @@ npm.cmd run build
 
 ## AI 估价
 
-前端默认调用 `POST /api/ai/price-advice`。AI 模式由后端 `.env` 控制：
+前端默认调用 `POST /api/ai/price-advice`。AI 模式由后端 `.env` / 环境变量控制：
 
 - `AI_MODE=mock`：规则估价，无需 key；页面同样显示“Mock 模式”。
-- `AI_MODE=real`：后端调用 `LLM_API_BASE` 的 OpenAI 兼容接口；缺少必要配置会返回 503，而不是伪造结果。
-- 网络、超时、JSON 解析或返回校验失败时，后端回退规则估价并在响应中带 `fallback=true` 与 `fallback_reason`。
+- `AI_MODE=real`：后端调用 `LLM_API_BASE` 的 OpenAI 兼容接口；未填写 `LLM_API_KEY` 时会读取本机环境变量 `DEEPSEEK_API_KEY`。缺少必要配置会返回 503，而不是伪造结果。
+- 网络、超时、HTTP 错误、JSON 解析或返回校验失败时，后端回退规则估价并在响应中带 `fallback=true`、`fallback_code` 与 `fallback_reason`。
+- DeepSeek 成功时页面会明确显示“DeepSeek 在线模型”，并保留模型名、提示词版本和耗时；2026-12-26 已用 `deepseek-flash` / `price-v2` 完成真实联调。
 - 建议价不会自动改挂牌；结果写入 `ai_advice`，展示留痕编号、提示词版本和耗时。
 
 ## 视图与验收证据
@@ -104,12 +105,12 @@ cd ..
 .\backend\.venv\Scripts\python.exe -m pytest backend\tests -q
 ```
 
-本次 C 自测结果：`npm run build` 通过；后端 `9 passed`（包含新增的 AI mock 与 provider 回退测试）。浏览器走查已覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径。当前没有自动浏览器 E2E 测试，走查步骤与证据在交接文档中。
+本次 C 自测结果：`npm run build` 通过；后端 `11 passed`（在原有 9 项上新增 real provider 成功路径和 DeepSeek 环境变量配置测试）。浏览器走查已覆盖登录、搜索筛选、发布、改价、收藏、预约、确认、完成、评价、AI 估价、S3/S6、验收中心、CSV 导入、S21 并发演示、审计员只读和异常路径；并已在 `/ai` 页面完成 DeepSeek 真实估价。当前没有自动浏览器 E2E 测试，走查步骤与证据在交接文档中。
 
 ## 已知限制
 
 - 备份触发与恢复演练仍由 D 负责；前端不会假造备份成功状态。
 - 图片字段接收 HTTP(S) 地址，不含二进制文件上传与对象存储。
-- AI real 模式未在本机用真实 key 完成联调；mock 与“provider 不可达时的规则回退”已通过测试，必须用真实环境补一次 real 成功证据。
+- AI real 模式已在 2026-12-26 完成真实验证；若之后密钥失效、限流或网络不可用，后端会回退规则估价并明确标记，页面不会伪装成真实模型成功。
 - 应用账号枚举不到触发器时，验收中心只能显示空列表并引导查看事件/审计。
 - 浏览器会话中的并发演示需要输入合成账号密码；该密码只存在于页面内存，不写入 localStorage 或日志。

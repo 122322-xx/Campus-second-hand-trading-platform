@@ -7,8 +7,8 @@ C 验证记录（2026-12-26，Windows）
 
 2) 后端测试
 命令：backend\.venv\Scripts\python.exe -m pytest backend\tests -q
-结果：9 passed in 6.00s
-覆盖：真实 HTTP + MySQL 的认证、挂牌、交易、触发器、导入、AI mock 估价与 ai_advice 留痕、real provider 不可达时的规则回退。
+结果：11 passed in 6.26s
+覆盖：真实 HTTP + MySQL 的认证、挂牌、交易、触发器、导入、AI mock 估价与 ai_advice 留痕、real provider 成功路径（本地 stub）、real provider 不可达时的规则回退、DeepSeek 环境变量配置回退。
 
 3) B 的并发/事务脚本复跑
 concurrency_claim.py：PASS: concurrent claims and idempotency
@@ -27,6 +27,19 @@ review_order_mismatch      0
 5) 前端生产构建
 命令（frontend 目录）：npm.cmd run build
 工具：vite v8.4.6
-结果：built in 1.22s；构建成功，仅有 >500 kB chunk 体积提示。
+结果：built in 820ms；构建成功，仅有 >500 kB chunk 体积提示。
+
+6) DeepSeek real 真实联调（2026-12-26 20:32）
+使用本机环境变量 DEEPSEEK_API_KEY；AI_MODE=real、LLM_MODEL=deepseek-flash、提示词 price-v2。
+GET https://api.deepseek.com/models 成功，模型列表：deepseek-flash、deepseek-v4-pro。
+POST /api/ai/price-advice（listing_id=832，学生 2026000005）HTTP 200，客户端约 2.37 s，advice_id=12：
+  mode=real、fallback=false、provider=deepseek、model=deepseek-flash、
+  low=37.50、suggested=43.50、high=50.80、confidence=0.72、samples.count=10。
+浏览器 /ai?listing_id=832 页面实测 advice_id=13：显示「DeepSeek 在线模型」，
+  建议价 ¥43.00、区间 ¥37.50—¥50.00、置信度 72%、latency_ms=2689、提示词 price-v2。
+重启后的最终代码再次直接调用 API（2026-12-26 20:37）：HTTP 200，advice_id=20，
+  provider=deepseek、model=deepseek-flash、prompt_version=price-v2、fallback=false，
+  suggested=42.96、client_elapsed≈2.17s。
+详细结果、中文理由与截图：ai-live-deepseek.md、../../assets/ai-price-advice-deepseek.png。
 
 说明：以上测试和并发脚本使用真实演示数据库；并发脚本用随机标记清理自己的测试挂牌。浏览器走查另外创建了真实订单、挂牌、收藏、AI 留痕和审计，因此当前本机演示库不是纯净基线；页面走查见 ui-verification.md。

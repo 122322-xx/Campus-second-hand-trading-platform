@@ -21,7 +21,7 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。
 - [x] 第 1 棒 A：建库、约束、索引、视图、种子数据、基础查询、交棒记录（[阶段二验证](docs/verification.md)、[handoff-1](docs/handoff-1.md)）
 - [x] B 的认证、挂牌、订单、评价、手机号保护、管理员导入、统计和并发实验已通过本机测试
 - [x] 第 3 棒 C：Vue 3 前端主流程、S3/S6 查询与统计页、AI 估价页、验收中心、并发演示和 CSV 导入
-- [x] AI 估价的 `/api/ai/price-advice` 接口已补齐（mock/real、规则回退、`ai_advice` 留痕）
+- [x] AI 估价的 `/api/ai/price-advice` 接口已补齐（mock/real、规则回退、`ai_advice` 留痕）；2026-12-26 使用本机 `DEEPSEEK_API_KEY` 完成 DeepSeek 真实联调（`deepseek-flash`、`price-v2`）
 - [ ] 第 4 棒 D：DCL、备份恢复、测试证据、报告与 PPT
 - [ ] 报告、PPT 与答辩材料
 
@@ -68,7 +68,7 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调。
 - 当前各成员使用各自的本机数据库联调。最终答辩可用一台电脑同时运行 MySQL、FastAPI 和构建后的前端。
 - 后端配置放在本机 `backend/.env`，从 [backend/.env.example](backend/.env.example) 复制；该文件已被 Git 忽略。
 - 前端只提交公开示例 [frontend/.env.example](frontend/.env.example)，真实配置放本机 `frontend/.env.local`，其中只能出现 API 地址等可公开信息。
-- AI 估价默认 `AI_MODE=mock`；`real` 模式需要在本机后端配置 `LLM_API_BASE`、`LLM_API_KEY`、`LLM_MODEL`，密钥只保存在后端本机配置，前端不接触 key。
+- AI 估价默认 `AI_MODE=mock`；`real` 模式下优先读取 `LLM_API_KEY`，未填写时读取本机环境变量 `DEEPSEEK_API_KEY`，并默认使用 `https://api.deepseek.com`、`deepseek-flash`。也可显式配置其他 OpenAI 兼容接口。密钥只留在后端本机配置/环境，前端不接触 key；真实联调见 [DeepSeek 验证记录](docs/evidence/phase4/ai-live-deepseek.md)。
 - 仓库不提交任何真实 `.env`、数据库密码、AI key、备份导出文件或含个人信息的截图。
 
 完整说明见 [本地 MySQL 与 AI 密钥环境说明](docs/environment.md)。
