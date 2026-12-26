@@ -1,13 +1,13 @@
 # 设计文档索引
 
-> 状态说明：这些文档同时包含设计基线、实现说明与证据；当前实现进度见仓库根目录的 [README](../README.md)，第 3 棒完成情况见 [handoff-3.md](handoff-3.md)。
+> 状态说明：这些文档同时包含设计基线、实现说明与证据；当前实现进度见仓库根目录的 [README](../README.md)，最终交付说明见 [handoff-4.md](handoff-4.md) 与 [report.md](report.md)。
 
 ## 当前执行基准
 
 - 推进方式：**A → B → C → D 四棒接力**，不按固定周数排。
 - 执行顺序和踩分点主责以 [project_order.md](project_order.md) 为准；每棒结束生成 `handoff-X.md`。
 - 每台电脑本地 MySQL 数据库名为 `bookcycle`；共享联调库和最终演示环境见 [environment.md](environment.md)。
-- 数据库地基、后端主流程和 C 的 Vue 3 前端均已通过本机联调和浏览器走查。[B 的交接说明](handoff-2.md) 和 [C 的交接说明](handoff-3.md) 列出验证命令、演示账号、已知差异和后续分工。正式权限及备份恢复仍待 D。
+- 数据库地基、后端主流程、Vue 3 前端和 D 的安全/备份恢复均已通过本机验证。[B](handoff-2.md)、[C](handoff-3.md)、[D](handoff-4.md) 的交接说明列出验证命令、演示账号、证据、已知限制。
 
 ## 建议阅读顺序
 
@@ -20,7 +20,9 @@
 7. [四人分工](division.md)：确认四棒角色、复核关系和协作约定。
 8. [S1—S21 验收对照](acceptance.md)：查看每个踩分点的计划证据与责任角色。
 9. [第 3 棒交接](handoff-3.md)：C 的前端、AI、验收中心、demo 步骤和证据位置。
-10. [交棒记录模板](handoff-template.md)：每棒结束时按统一格式留下交棒说明。
+10. [第 4 棒交接](handoff-4.md)：D 的 DCL、备份恢复、定时任务、接口/页面与最终检查。
+11. [最终报告](report.md) 与 [安全矩阵](security_matrix.md)：答辩统稿与权限证据。
+12. [交棒记录模板](handoff-template.md)：每棒结束时按统一格式留下交棒说明。
 
 ## 文档清单
 
@@ -39,9 +41,14 @@
 | [handoff-1.md](handoff-1.md) | 第 1 棒 A 的交棒说明、复跑命令与依赖 | A 主责 |
 | [handoff-2.md](handoff-2.md) | 第 2 棒 B 的启动、测试、并发证据及遗留问题 | B 主责 |
 | [handoff-3.md](handoff-3.md) | 第 3 棒 C 的前端启动、demo 步骤、走查结果和已知问题 | C 主责 |
+| [handoff-4.md](handoff-4.md) | 第 4 棒 D 的 DCL、备份恢复、定时任务、验证结果、限制与最终检查 | D 主责 |
+| [report.md](report.md) | 课程最终报告：背景、架构、数据库设计、流程、DAC、备份恢复、测试、分工与限制 | D 统稿 |
+| [security_matrix.md](security_matrix.md) | 长期数据库账号的授权/拒绝矩阵、授权链实测与 RBAC 分层 | D 主责 |
 | [api.md](api.md) | HTTP 接口、演示流程、AI 估价接口与错误处理 | B 提供，C 联调并补 AI 接口 |
 | [preflight.md](preflight.md) | 阶段一 D 的环境、临时库四项预检与数据生成验证 | D 主责 |
 | [evidence/phase4/](evidence/phase4/) | C 端浏览器走查、修复记录和导入测试 CSV | C 主责 |
+| [evidence/phase5/](evidence/phase5/) | D 的 DCL、SQL/客户端备份恢复、mysqlimport、Workbench 自带客户端、定时任务、备份页走查与真实 AI 联调（advice #7/#8） | D 主责 |
+| [evidence/phase6/](evidence/phase6/) | 后续加固：无第三方依赖的 Chrome CDP 自动化 E2E（11 checks passed，含自动截图）；Workbench GUI 授权超时尝试记录 | D 主责 |
 | `assets/` | ER 图片、C 端界面截图和验收截图 | 各模块负责人 |
 
 ## 维护约定

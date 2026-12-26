@@ -213,6 +213,14 @@ LLM_MODEL=自己使用的模型名
 
 `.env` 只存在本机。`.env.example` 负责告诉其他人需要哪些变量，真实 `.env` 由每个人自己维护。
 
+### 3.5 第 4 棒 D：数据库账号、备份与定时任务
+
+1. 从示例复制 `backend/.env` 后，执行 `pwsh -NoProfile -File scripts/setup_dac.ps1`。脚本会为 `DB_PASSWORD`、`CX_AI_READER_PASSWORD`、`CX_REPORT_READER_PASSWORD`、`CX_BACKUP_PASSWORD` 生成随机值（已存在则保留，`-Rotate` 可轮换），并只在被忽略的 `backend/.env` 写入；再执行 `backend\.venv\Scripts\python.exe scripts\prepare_backend.py` 生成 `JWT_SECRET`（保留已有手机号密钥）。
+2. 本机需先用 `mysql_config_editor` 建好管理员 login-path（示例名 `local`，默认值）；脚本使用 `mysql --login-path=local`，不保存管理员口令到仓库。`BACKUP_LOGIN_PATH` 可改 login-path 名；`BACKUP_DIR` 为空时默认仓库下被忽略的 `backups/`；`MYSQL_SECURE_FILE_PRIV` 为空时从 `@@secure_file_priv` 读取。
+3. 备份/恢复脚本需要 Windows PowerShell 或 PowerShell 7、MySQL 客户工具（默认路径 `C:\Program Files\MySQL\MySQL Server 8.0\bin`，或用 `MYSQL_BIN` 指向 `mysql.exe`，脚本会找同目录的 `mysqldump.exe`/`mysqlimport.exe`）。本机还可用 Workbench 8.0 自带的 `mysql.exe`/`mysqldump.exe`。
+4. Windows 定时任务注册：`pwsh -NoProfile -File scripts/register_backup_task.ps1`；默认任务 `BookCycle-Daily-Backup`，每天 23:30 运行。注销：`pwsh -NoProfile -File scripts/unregister_backup_task.ps1`。任务以当前用户运行，需能访问该用户的 MySQL login-path 与仓库。
+5. 备份文件在 `backups/` 或 `@@secure_file_priv` 下，**不入库、不提交 Git**；`backup_record` 仅保存文件名、模式、SHA-256、状态、操作者和错误。恢复脚本默认只恢复到临时隔离库/影子表并在校验后清理，不覆盖 `bookcycle` 主库。
+
 ---
 
 ## 4. AI key 的使用规则

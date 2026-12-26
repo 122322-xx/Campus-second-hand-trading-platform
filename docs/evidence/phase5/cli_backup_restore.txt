@@ -1,0 +1,21 @@
+﻿# D / S18–S19 客户端备份、隔离恢复与真实删除恢复演练
+# 时间: 2026-12-26 19:05:58
+# 命令1: pwsh -NoProfile -File scripts/backup_db.ps1 -LoginPath local -OperatorId 1
+{"status": "SUCCESS", "backup_id": 8, "file_name": "bookcycle_20261226_190558_5bc62d.sql", "started_at": "2026-12-26 19:05:58", "backup_mode": "MYSQLDUMP", "finished_at": "2026-12-26 19:05:58", "operator_id": 1, "error_message": null, "checksum_sha256": "e7913ae12b1992679767091dd7103b7c344d013390c8416e769a4f70ccebd650", "size_bytes": 592035, "duration_ms": 343}
+exit=0
+
+# 命令2: pwsh -NoProfile -File scripts/restore_db.ps1 -BackupId 8 -LoginPath local -OperatorId 1
+{"ok": true, "audit_id": 24, "backup_file": "bookcycle_20261226_190558_5bc62d.sql", "backup_mode": "MYSQLDUMP", "restore_database": "bookcycle_restore_20261226_190558_37c1", "tables_compared": 15, "rows_compared": 5058, "row_counts_match": true, "checksums_match": true, "objects_match": true, "excluded_operational_tables": ["backup_record"], "views_compared": 4, "routines_compared": 3, "triggers_compared": 4, "duration_ms": 3172, "row_counts": {"ai_advice": 0, "book": 320, "category": 10, "course": 25, "favorite": 1100, "hot_keyword_cache": 0, "listing": 900, "listing_photo": 525, "operation_audit": 2, "order_event": 725, "review": 240, "student_user": 240, "sys_role": 3, "trade_order": 725, "user_role": 243}}
+exit=0
+
+# 命令3: pwsh -NoProfile -File scripts/drill_delete_restore.ps1 -BackupId 8 -LoginPath local -OperatorId 1
+{"ok": true, "audit_id": 25, "backup_file": "bookcycle_20261226_190558_5bc62d.sql", "backup_mode": "MYSQLDUMP", "drill_type": "DELETE_AND_RESTORE", "restore_database": "bookcycle_drill_20261226_190602_35ec", "deleted_table": "review", "deleted_rows": 3, "rows_before_delete": 240, "rows_after_delete": 237, "rows_after_restore": 240, "source_checksum": "1629226226", "checksum_after_delete": "2706054377", "checksum_after_restore": "1629226226", "tables_compared": 1, "rows_compared": 240, "row_counts_match": true, "checksums_match": true, "duration_ms": 2750}
+exit=0
+
+# 命令4: pwsh -NoProfile -File scripts/backup_tables.ps1 -LoginPath local -OperatorId 1
+{"status": "SUCCESS", "backup_id": 9, "file_name": "listing_20261226_190605_b4f805.tsv", "started_at": "2026-12-26 19:06:05", "backup_mode": "SQL_EXPORT", "finished_at": "2026-12-26 19:06:05", "operator_id": 1, "error_message": null, "checksum_sha256": "db329decaaf3690af9542a37beede07278a9cf57c4db4b98ea339b2b513a81f4", "size_bytes": 158820, "source_rows": 900, "duration_ms": 171}
+exit=0
+
+# 命令5: pwsh -NoProfile -File scripts\restore_tables.ps1 -BackupId 9 -LoginPath local -OperatorId 1
+{"ok": true, "audit_id": 26, "backup_file": "listing_20261226_190605_b4f805.tsv", "backup_mode": "SQL_EXPORT", "table_name": "listing", "shadow_table": "listing_shadow_verify", "tables_compared": 1, "rows_compared": 900, "row_counts_match": true, "checksums_match": true, "source_checksum": "1410429383", "shadow_checksum": "1410429383", "duration_ms": 328}
+exit=0

@@ -9,7 +9,7 @@
 ```powershell
 # 根目录
 .\backend\.venv\Scripts\python.exe -m pytest backend\tests -q
-# 结果：11 passed（DeepSeek 追加验证后的全量；首次走查时为 9 passed）
+# 结果：12 passed（合并 D 的最新交付后；C 首次走查时为 9 passed，DeepSeek 追加时为 11）
 
 cd frontend
 npm.cmd run build
@@ -31,6 +31,7 @@ npm.cmd run build
 | S3 / S6 | 数据洞察页显示指标卡、课程成交价图、分类分布图、月度订单/成交额图和两张明细表；三块 ECharts canvas 实际渲染，表格取真实分页数据 |
 | AI 估价（首次 mock） | 对 listing #832 自动估价：10 条同分类同成色样本、建议区间 ¥34.71—¥53.98、建议价 ¥42.96、置信度 75%；页面显示留痕编号、mock 模式和统计依据 |
 | AI 估价（追加 real） | 2026-12-26 使用本机 `DEEPSEEK_API_KEY` 调用 DeepSeek：页面显示「DeepSeek 在线模型」、`deepseek-flash`、`price-v2`，advice #13 建议价 ¥43.00、区间 ¥37.50—¥50.00、置信度 72%、2689 ms；后端返回 `provider=deepseek, fallback=false`。证据见 [ai-live-deepseek.md](ai-live-deepseek.md) |
+| 合并后复验 | 种子基线重建后再次实测：API advice #33（建议 ¥42.50）、页面 advice #35（建议 ¥42.96）；合并后 `pytest` 12 passed、D 的自动 E2E smoke 11 checks passed（Node 22.24.0 + Edge 159）。详见 [verification.txt](verification.txt) 与 [ai-live-deepseek.md](ai-live-deepseek.md) |
 | CSV 导入 | 管理员在分类页上传 [csv-skip-category.csv](csv-skip-category.csv)：现有 `category_id=1` 内容一致，结果为新增 0、跳过 1，审计记录已生成 |
 | 验收中心 | 管理员可查看 21 项导航、数据库对象、索引筛选、事件与审计、CSV 导入、并发实验、备份与恢复；S1—S21 卡片跳转正确 |
 | S21 并发 | 用买家 #5、#6 同时预约 listing #109：一次 HTTP 200、一次 409 `LISTING_NOT_AVAILABLE`；页面判定「一成一败：并发控制生效」；点击清理取消成功订单后挂牌恢复在售 |

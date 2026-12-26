@@ -1,0 +1,53 @@
+# D / AI 估价 real 模式真实成功联调
+# 时间: 2026-12-26 19:40:34—19:42:33（Asia/Shanghai）
+# 环境: 本机 FastAPI http://127.0.0.1:8000 + MySQL bookcycle；AI_MODE=real；
+#       LLM_API_BASE 主机 api.deepseek.com、路径 /v1；配置模型名 deepseek-flash；AI_TIMEOUT_SECONDS=30。
+# 密钥: 写入被 Git 忽略的 backend/.env，仅在服务端读取；本证据不记录 key、JWT 或完整请求头。
+
+## 方法一：真实 HTTP API 调用
+
+# 登录：POST /api/auth/login，身份为合成演示买家 2026000005，HTTP 200；Bearer 令牌已省略。
+# 业务调用：POST /api/ai/price-advice  {"listing_id":832}
+# 结果：HTTP 200，客户端总耗时约 2.0 秒；对应 ai_advice #7。
+mode=real
+fallback=false
+fallback_reason=null
+model_name=deepseek-flash
+prompt_version=price-v1
+low=35.0
+suggested=43.0
+high=53.0
+confidence=0.72
+advice_id=7
+listing_id=832
+latency_ms=1928
+created_at=2026-12-26T19:40:34
+samples: count=10, basis=category_condition, median=42.96, q1=34.71, q3=53.98, window_days=180
+reasons:
+  1. 同分类同成色近180天10笔样本中位价42.96元、均价42.91元，可作为定价基准
+  2. 五成新属较低成色，建议贴近中位价而非上四分位
+  3. 当前标价53.66元已高于上四分位53.98元附近，成交概率偏低
+  4. 样本量仅10笔且价格离散度大，区间适当放宽至34.71~53.98元
+
+## 方法二：真实浏览器 UI 调用
+
+# 操作：在本地 Vite 前端以合成买家 2026000005 登录，打开 /ai；
+#      页面已默认选中“英语四六级（第3版）· PE202 · ¥53.66”（listing 832），点击“生成估价建议”。
+# UI 结果：结果卡右上角显示“真实模型”（不是 Mock、不是“真实模型·已回退”）；
+#          建议低价 ¥35.00、建议售价 ¥43.00、建议高价 ¥53.98；置信度 78%；
+#          留痕 #8；模型 deepseek-flash；提示词 price-v1；服务端耗时 2638 ms。
+# 截图：docs/assets/ai-price-advice-real.png（完整页面，含真实模型标记、建议区间、理由、样本依据、留痕 #8）。
+
+## MySQL 回查（两个请求各自留痕）
+
+| advice_id | listing_id | model_name | prompt_version | latency_ms | created_at | json_valid | mode | fallback | low | suggested | high | confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 7 | 832 | deepseek-flash | price-v1 | 1928 | 2026-12-26 19:40:34 | 1 | real | false | 35.0 | 43.0 | 53.0 | 0.72 |
+| 8 | 832 | deepseek-flash | price-v1 | 2638 | 2026-12-26 19:42:33 | 1 | real | false | 35.0 | 43.0 | 53.98 | 0.78 |
+
+# 调用前 ai_advice 行数：0；两次调用后：2（#7、#8）。
+# 两次调用之间模型给出的区间边界/置信度有小幅差异，符合真实模型非确定性；模型名是后端配置名。
+# 服务端仅记录 HTTP 200，未出现“AI price provider failed; using local rule fallback”告警。
+
+# 结论：真实 provider 调用、JSON 解析与服务端 Pydantic 校验均成功，fallback=false，
+#       API 与真实浏览器页面两条路径都已落库留痕。默认演示仍可用 AI_MODE=mock 离线兜底。

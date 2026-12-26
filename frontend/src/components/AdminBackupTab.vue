@@ -5,18 +5,22 @@
         <p class="eyebrow">S17 · S18 · S19</p>
         <h2>备份、恢复与演练</h2>
         <p>
-          备份记录来自 <code>backup_record</code>，由第 4 棒 D 的 SQL 导出、mysqldump、客户端工具与恢复演练写入。当前页面负责展示记录、状态与按钮入口，不伪造备份结果。
+          备份记录来自 <code>backup_record</code>。整库备份调用本机 <code>mysqldump</code>，表级导出使用 <code>SELECT ... INTO OUTFILE</code>；恢复演练在隔离库或影子表完成校验并自动清理。
         </p>
         <div class="backup-actions">
-          <el-button type="primary" disabled>
+          <el-button type="primary" :loading="busy === 'MYSQLDUMP'" :disabled="!canWrite || !!busy" @click="triggerBackup('MYSQLDUMP')">
             <el-icon><FolderOpened /></el-icon>
-            触发备份
+            整库备份
           </el-button>
-          <span class="pending-tag">待 D 接入备份接口</span>
-          <el-button plain disabled>
+          <el-button plain :loading="busy === 'SQL_EXPORT'" :disabled="!canWrite || !!busy" @click="triggerBackup('SQL_EXPORT')">
+            <el-icon><Document /></el-icon>
+            表级 SQL 导出
+          </el-button>
+          <el-button plain :loading="busy === 'RESTORE'" :disabled="!canWrite || !!busy || !latestRestorable" @click="restoreLatest">
             <el-icon><Finished /></el-icon>
-            恢复演练
+            恢复最近成功备份
           </el-button>
+          <span v-if="!canWrite" class="pending-tag">当前账号只读</span>
         </div>
       </div>
       <div class="backup-seal" aria-hidden="true">
@@ -57,10 +61,14 @@
               <dt>结束时间</dt>
               <dd>{{ formatDateTime(latest.finished_at) }}</dd>
             </div>
+            <div v-if="latest.checksum_sha256">
+              <dt>SHA-256</dt>
+              <dd class="checksum-cell" :title="latest.checksum_sha256">{{ latest.checksum_sha256.slice(0, 16) }}…</dd>
+            </div>
           </dl>
           <p class="latest-note">
             {{ latest.status === 'SUCCESS'
-              ? '这次备份已完成。恢复演练与校验结果由 D 的证据文件维护。'
+              ? '这次备份已完成；校验和已写入 backup_record。可点击“恢复最近成功备份”进行隔离恢复演练。'
               : latest.status === 'RUNNING'
                 ? '备份仍在运行；刷新本页可查看最新状态。'
                 : '这次备份失败，请查看 D 的日志与错误信息后重试。' }}
@@ -88,6 +96,7 @@
                 <th>编号</th>
                 <th>模式</th>
                 <th>状态</th>
+                <th>SHA-256</th>
                 <th>开始</th>
                 <th>结束</th>
               </tr>
@@ -97,6 +106,10 @@
                 <td><span class="row-id">#{{ record.backup_id }}</span></td>
                 <td>{{ modeLabel(record.backup_mode) }}</td>
                 <td><StatusPill :label="statusLabel(record.status)" :tone="statusTone(record.status)" /></td>
+                <td>
+                  <code v-if="record.checksum_sha256" class="checksum-cell" :title="record.checksum_sha256">{{ record.checksum_sha256.slice(0, 12) }}…</code>
+                  <span v-else>—</span>
+                </td>
                 <td class="time-cell">{{ formatDateTime(record.started_at) }}</td>
                 <td class="time-cell">{{ formatDateTime(record.finished_at) }}</td>
               </tr>
@@ -107,26 +120,58 @@
       </section>
     </div>
 
+    <section v-if="restoreChecks.length" class="panel backup-panel restore-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">RESTORE DRILLS</p>
+          <h2>恢复演练记录（最近 5 条）</h2>
+        </div>
+        <span class="source-pill"><el-icon><Finished /></el-icon>operation_audit</span>
+      </div>
+      <div class="backup-table-wrap">
+        <table class="backup-table">
+          <thead>
+            <tr>
+              <th>审计号</th>
+              <th>模式</th>
+              <th>核对范围</th>
+              <th>结果</th>
+              <th>时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="check in restoreChecks" :key="check.audit_id">
+              <td><span class="row-id">#{{ check.audit_id }}</span></td>
+              <td>{{ modeLabel(check.detail?.backup_mode) }}</td>
+              <td>{{ check.detail?.tables_compared || 0 }} 表 / {{ check.detail?.rows_compared || 0 }} 行</td>
+              <td><StatusPill label="行数与校验一致" tone="success" /></td>
+              <td class="time-cell">{{ formatDateTime(check.created_at) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <div class="backup-checklist">
       <div class="checklist-heading">
-        <p class="eyebrow">EXPECTED FROM D</p>
-        <h2>这个页面等待接入的三件事</h2>
+        <p class="eyebrow">DELIVERED BY D</p>
+        <h2>三条备份路径均已接入并留痕</h2>
       </div>
       <div class="checklist-grid">
         <article>
           <span class="check-number">S17</span>
           <strong>SQL 语句备份与恢复</strong>
-          <p><code>SELECT ... INTO OUTFILE</code> 导出、影子表恢复、行数与校验和核对。</p>
+          <p><code>SELECT ... INTO OUTFILE</code> 导出 listing、影子表 <code>LOAD DATA</code> 恢复，核对行数与校验和。</p>
         </article>
         <article>
           <span class="check-number">S18</span>
           <strong>按钮与定时备份</strong>
-          <p>管理端按钮或 Windows 任务计划程序/cron 触发脚本，成功后写入 <code>backup_record</code>。</p>
+          <p>整库备份按钮与注册脚本调用本机备份任务，状态、文件、SHA-256 和操作者写入 <code>backup_record</code>。</p>
         </article>
         <article>
           <span class="check-number">S19</span>
           <strong>客户端工具备份与恢复</strong>
-          <p>mysqldump、mysqlimport、mysql 客户端或 Workbench 的恢复演练与截图证据。</p>
+          <p><code>mysqldump</code> 整库导出，<code>mysql</code> 恢复到隔离库并比对 15 张稳定表、4 个视图、3 个过程、4 个触发器。</p>
         </article>
       </div>
     </div>
@@ -134,21 +179,25 @@
     <div class="backup-note">
       <el-icon><InfoFilled /></el-icon>
       <p>
-        C 只接入展示与按钮位置，不在前端伪造备份文件或成功状态。D 的脚本和权限准备完毕后，只需把测试过的 <code>/api/admin/backup</code> 接口与恢复状态字段接入这里即可。
+        所有按钮均调用真实后端接口 <code>/api/admin/backup</code> 与 <code>/api/admin/backup/restore</code>；只读账号看不到可写按钮，页面不会在脚本失败时伪造成功状态。
       </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import {
   Clock,
+  Document,
   Finished,
   FolderOpened,
   InfoFilled,
 } from '@element-plus/icons-vue'
 import StatusPill from '@/components/StatusPill.vue'
+import { adminApi } from '@/api'
+import { getErrorMessage } from '@/api/http'
 import { formatDateTime } from '@/utils/format'
 
 const props = defineProps({
@@ -157,8 +206,40 @@ const props = defineProps({
   canWrite: { type: Boolean, default: false },
 })
 
+const emit = defineEmits(['changed'])
+const busy = ref('')
 const records = computed(() => props.acceptance?.backup_records || [])
 const latest = computed(() => records.value[0] || null)
+const restoreChecks = computed(() => props.acceptance?.restore_checks || [])
+const latestRestorable = computed(() => records.value.find((record) => record.status === 'SUCCESS') || null)
+
+async function triggerBackup(mode) {
+  if (!props.canWrite || busy.value) return
+  busy.value = mode
+  try {
+    const result = await adminApi.triggerBackup(mode)
+    ElMessage.success(`备份完成：${result.file_name}`)
+    emit('changed')
+  } catch (error) {
+    ElMessage.error(getErrorMessage(error, '备份失败，请检查本机备份脚本'))
+  } finally {
+    busy.value = ''
+  }
+}
+
+async function restoreLatest() {
+  if (!props.canWrite || busy.value || !latestRestorable.value) return
+  busy.value = 'RESTORE'
+  try {
+    const result = await adminApi.restoreBackup()
+    ElMessage.success(`恢复演练通过：核对 ${result.tables_compared} 张表、${result.rows_compared} 行`)
+    emit('changed')
+  } catch (error) {
+    ElMessage.error(getErrorMessage(error, '恢复演练失败，请检查备份文件与校验和'))
+  } finally {
+    busy.value = ''
+  }
+}
 
 function modeLabel(mode) {
   if (mode === 'SQL_EXPORT') return 'SQL 导出'
@@ -369,6 +450,16 @@ function statusTone(status) {
   color: var(--bc-ink-soft);
   font-size: 11.5px;
   font-weight: 600;
+}
+.checksum-cell {
+  color: var(--bc-primary-deep);
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  word-break: break-all;
+}
+.restore-panel {
+  margin-top: 18px;
 }
 .latest-note {
   margin: 17px 0 0;

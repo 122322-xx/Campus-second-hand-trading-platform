@@ -143,7 +143,6 @@ export const ACCEPTANCE_POINTS = [
     description: 'SELECT ... INTO OUTFILE、影子表恢复与行数核对。',
     target: { type: 'tab', value: 'backup' },
     actionLabel: '打开备份与恢复',
-    pending: 'D',
   },
   {
     id: 'S18',
@@ -152,7 +151,6 @@ export const ACCEPTANCE_POINTS = [
     description: '管理端按钮、任务计划程序/cron 与 backup_record。',
     target: { type: 'tab', value: 'backup' },
     actionLabel: '打开按钮备份入口',
-    pending: 'D',
   },
   {
     id: 'S19',
@@ -161,7 +159,6 @@ export const ACCEPTANCE_POINTS = [
     description: 'mysqldump、mysqlimport、mysql 与 Workbench 恢复演练。',
     target: { type: 'tab', value: 'backup' },
     actionLabel: '查看备份恢复记录',
-    pending: 'D',
   },
   {
     id: 'S20',
@@ -171,7 +168,7 @@ export const ACCEPTANCE_POINTS = [
     target: {
       type: 'info',
       detail:
-        '正式 DCL 由第 4 棒 D 完成并留存 GRANT/WITH GRANT OPTION/REVOKE 与越权失败证据。验收中心本身的访问受 ADMIN/AUDITOR 角色限制；应用连接账号不能是 root。',
+        'db/06_dac.sql 建立 cx_app、cx_ai_reader、cx_report_reader、cx_backup 四个最小权限账号；dac_demo 实测权限矩阵、WITH GRANT OPTION、REVOKE 与越权失败。验收中心访问受 ADMIN/AUDITOR 角色限制，应用连接账号不是 root。证据见 docs/evidence/phase5/dac.txt。',
     },
     actionLabel: '查看权限说明',
   },

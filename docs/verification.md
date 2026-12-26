@@ -5,6 +5,8 @@
 > 代码版本：阶段二分支 `feat/core-database-A`
 > 状态：A 负责的 SQL 层已完成并通过本机验证，正式验收仍需 B/C/D 复核；未实现 S17—S20。
 
+> 后续状态（D 最终收口）：本文件保留阶段二 A 的时点证据；“未实现 S17—S20”已由 [handoff-4.md](handoff-4.md)、[phase5 证据](evidence/phase5/) 和正式 DCL/备份恢复补齐，最终 21 项状态见 [acceptance.md](acceptance.md)。
+
 ## 1. 如何重建本机库
 
 以下命令从仓库根目录执行。`01_tables.sql` 会创建 `bookcycle`，但不会 DROP 已有数据库；需要从空库复现时，先在本机确认该库没有需要保留的数据，再自行清理本地库。
@@ -34,7 +36,7 @@ mysql --login-path=local --default-character-set=utf8mb4 --table < db/08_queries
 | S14 参照完整性 | 不存在父记录的子表插入失败；删除被引用父记录失败；`user_role`、`listing_photo`、`favorite` 的级联删除探针通过并回滚 | [referential_integrity.txt](evidence/phase2/referential_integrity.txt) |
 | S15 存储过程（SQL 层） | 3 个过程已创建；预约、幂等重试、冲突、角色校验、状态流转、取消释放、超时过程均可调用 | [schema_inventory.txt](evidence/phase2/schema_inventory.txt)、[procedures_triggers.txt](evidence/phase2/procedures_triggers.txt) |
 | S16 触发器（SQL 层） | 4 个触发器已创建；订单事件、评价校验、改价审计均实际触发 | [procedures_triggers.txt](evidence/phase2/procedures_triggers.txt) |
-| 环境复检 | `bookcycle` 存在后，`check_env.ps1` 为 PASS=11 WARN=0 FAIL=0 | [check_env_after_schema.txt](evidence/phase2/check_env_after_schema.txt) |
+| 环境复检 | `bookcycle` 存在后，`check_env.ps1` 为 PASS=11 WARN=0 FAIL=0 | [第 1 棒交接](handoff-1.md)（D 最终链接复核时未找到单独的 phase2 复检文本，保留原说明） |
 
 ## 3. S2 导入核对
 

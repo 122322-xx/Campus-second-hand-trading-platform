@@ -50,3 +50,6 @@ logs/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Office 打开文档时产生的临时锁文件（不属于交付物）
+~$*

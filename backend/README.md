@@ -49,7 +49,7 @@ $python = '.\backend\.venv\Scripts\python.exe'
 & $python scripts\isolation_demo.py
 ```
 
-使用独立演示库，避免同时做其他写入。脚本会创建临时数据并按标记清理，自增编号可能跳号。[测试证据](../docs/evidence/phase3/) 中记录了 HTTP 返回值、行锁等待、结果行数和隔离级别实验。AI 估价的 `/api/ai/price-advice` 已由 C 在第 3 棒补齐并接入页面，接口说明见 [API 手册的 AI 估价一节](../docs/api.md#ai-估价)；正式备份恢复与 DAC 仍由 D 接入。
+使用独立演示库，避免同时做其他写入。脚本会创建临时数据并按标记清理，自增编号可能跳号。[测试证据](../docs/evidence/phase3/) 中记录了 HTTP 返回值、行锁等待、结果行数和隔离级别实验。AI 估价的 `/api/ai/price-advice` 已由 C 在第 3 棒补齐并接入页面，接口说明见 [API 手册的 AI 估价一节](../docs/api.md#ai-估价)。D 已接入 `POST /api/admin/backup`、`POST /api/admin/backup/restore` 并新增真实集成测试，合并后 `pytest` 为 **12 passed**；实现与限制见 [handoff-4](../docs/handoff-4.md)。
 
 ## AI 真实模式
 

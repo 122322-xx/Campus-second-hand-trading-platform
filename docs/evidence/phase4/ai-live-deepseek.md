@@ -48,6 +48,16 @@
 
 - `backend\tests\test_backend.py` 新增 real provider 成功路径测试：本地 stub `/chat/completions` 返回合法估价，断言请求路径、Bearer 头、模型、系统/用户消息、JSON 解析、服务端校验、`ai_advice` 写入；断言不把测试 key 放进 prompt。
 - 新增 `ai_options()` 配置测试：只设置 `DEEPSEEK_API_KEY` 时自动选 `https://api.deepseek.com`、`deepseek-flash`；显式 `LLM_API_KEY/LLM_API_BASE/LLM_MODEL` 优先；缺 key 抛出 `ConfigError`；mock 模式不读取 key。
-- 全量 `pytest backend\tests -q`：**11 passed**。
+- 全量 `pytest backend\tests -q`：追加验证时为 **11 passed**；合并 D 的备份恢复测试后为 **12 passed**。
 - `npm.cmd run build`：Vite 8.4.6 构建成功，只有 chunk 体积提示。
 - 失败路径仍由测试覆盖：provider 不可达时 `mode=real, fallback=true`，返回安全的 `fallback_code` 和中文 `fallback_reason`，不泄漏异常正文或 key。
+
+## 合并 D 最新 main 后的最终复验（2026-12-26 20:48）
+
+为了验证 D 的备份测试（其中 `SQL_EXPORT` 断言 900 挂牌）并排除 C 走查数据的干扰，先用 `scripts/import_csv.py --login-path bookcycle-test` 将本机合成库重建为种子基线（900 挂牌、725 订单、240 评价、0 条 `ai_advice`），再按本机测试 MySQL 设置 `BACKUP_LOGIN_PATH=bookcycle-test`、`BACKUP_DIR`、`MYSQL_SECURE_FILE_PRIV`。以上 #12/#13/#20 是重置前的真实调用记录；重置后旧行不在当前库里，截图与 JSON 证据仍保留。
+
+- 合并后的 `pytest backend\tests -q`：**12 passed in 12.51s**，含 D 的真实备份/恢复/清理测试。
+- 合并后的 `npm run build`：Vite 8.4.6 构建成功（813 ms，仅有 >500 kB chunk 提示）。
+- API 复验：`POST /api/ai/price-advice`（学生 `2026000005`，listing #832）HTTP 200，`advice_id=33`，`mode=real`、`provider=deepseek`、`model_name=deepseek-flash`、`prompt_version=price-v2`、`fallback=false`、`fallback_code=null`，`low=35.50`、`suggested=42.50`、`high=51.00`、`confidence=0.72`、`latency_ms=3814`。
+- 合并后的浏览器 `/ai?listing_id=832` 页面：显示「DeepSeek 在线模型」，`advice_id=35`，建议价 ¥42.96、区间 ¥36.50—¥49.50、置信度 72%、`deepseek-flash`、`price-v2`、1958 ms；未出现回退提示。命令行 API 调用和真实页面两条路径都成功。
+- 自动 E2E smoke（mock 子进程）在合并后同样验证了 `/ai` 页的 mock 模型标识和 `ai_advice` 写入：Node 22.24.0 + Edge 159，11 checks passed；运行前需要已有成功 `backup_record` 及 `RESTORE_DRILL` 审计，本次还实际执行了备份 #4 与恢复审计 #54。日志见 [phase6/e2e_smoke.txt](../phase6/e2e_smoke.txt)。

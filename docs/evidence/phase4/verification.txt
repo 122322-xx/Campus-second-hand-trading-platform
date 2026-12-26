@@ -7,8 +7,8 @@ C 验证记录（2026-12-26，Windows）
 
 2) 后端测试
 命令：backend\.venv\Scripts\python.exe -m pytest backend\tests -q
-结果：11 passed in 6.26s
-覆盖：真实 HTTP + MySQL 的认证、挂牌、交易、触发器、导入、AI mock 估价与 ai_advice 留痕、real provider 成功路径（本地 stub）、real provider 不可达时的规则回退、DeepSeek 环境变量配置回退。
+结果：12 passed in 12.51s（合并 D 的备份恢复测试后）
+覆盖：真实 HTTP + MySQL 的认证、挂牌、交易、触发器、导入、AI mock 估价与 ai_advice 留痕、real provider 成功路径（本地 stub）、real provider 不可达时的规则回退、DeepSeek 环境变量配置回退，以及 D 的真实备份/隔离恢复与清理。
 
 3) B 的并发/事务脚本复跑
 concurrency_claim.py：PASS: concurrent claims and idempotency
@@ -27,7 +27,7 @@ review_order_mismatch      0
 5) 前端生产构建
 命令（frontend 目录）：npm.cmd run build
 工具：vite v8.4.6
-结果：built in 820ms；构建成功，仅有 >500 kB chunk 体积提示。
+结果：built in 813ms；构建成功，仅有 >500 kB chunk 体积提示。
 
 6) DeepSeek real 真实联调（2026-12-26 20:32）
 使用本机环境变量 DEEPSEEK_API_KEY；AI_MODE=real、LLM_MODEL=deepseek-flash、提示词 price-v2。
@@ -41,5 +41,19 @@ POST /api/ai/price-advice（listing_id=832，学生 2026000005）HTTP 200，客�
   provider=deepseek、model=deepseek-flash、prompt_version=price-v2、fallback=false，
   suggested=42.96、client_elapsed≈2.17s。
 详细结果、中文理由与截图：ai-live-deepseek.md、../../assets/ai-price-advice-deepseek.png。
+
+7) 合并 D 最新交付后的最终复验（2026-12-26 20:48—20:50）
+先用 scripts/import_csv.py --login-path bookcycle-test 把本机合成库重建为 900 挂牌种子基线，
+再按本地环境设置 BACKUP_LOGIN_PATH=bookcycle-test、BACKUP_DIR、MYSQL_SECURE_FILE_PRIV。
+- pytest backend\tests -q：12 passed in 12.51s（含 D 的备份恢复集成用例）。
+- npm run build（合并后）：built in 813ms。
+- 合并后的最终后端正以 real 模式调用 DeepSeek（listing 832）：HTTP 200，advice_id=33，
+  provider=deepseek、model=deepseek-flash、prompt_version=price-v2、fallback=false，
+  low=35.50、suggested=42.50、high=51.00、confidence=0.72、latency_ms=3814。
+- 合并后的最终前端 /ai 页面：显示「DeepSeek 在线模型」，advice_id=35，
+  建议价 ¥42.96、区间 ¥36.50—¥49.50、置信度 72%、deepseek-flash、price-v2、1958 ms。
+- D 的自动 E2E smoke：修复 findChrome() 后，Node 22.24.0 + 本机 Edge 159 上 11 checks passed；
+  输出与截图见 docs/evidence/phase6/e2e_smoke.txt、e2e-admin-backup.png。
+  E2E 需要已有成功 backup_record；本次同时实测备份 #4 及恢复审计 #54 后才满足页面断言。
 
 说明：以上测试和并发脚本使用真实演示数据库；并发脚本用随机标记清理自己的测试挂牌。浏览器走查另外创建了真实订单、挂牌、收藏、AI 留痕和审计，因此当前本机演示库不是纯净基线；页面走查见 ui-verification.md。

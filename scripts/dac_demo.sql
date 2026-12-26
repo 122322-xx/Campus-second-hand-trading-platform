@@ -1,0 +1,22 @@
+-- 第 4 棒 D · GRANT / WITH GRANT OPTION / REVOKE 实时验证的 SQL 参考
+-- 实际执行入口：scripts/dac_demo.ps1
+--
+-- 1) 管理员创建临时委托账号，并只对非敏感热词缓存表授予带转授权限的 SELECT：
+--    CREATE USER 'cx_delegator'@'localhost' IDENTIFIED BY '<local-random>';
+--    CREATE USER 'cx_delegatee'@'localhost' IDENTIFIED BY '<local-random>';
+--    GRANT SELECT ON bookcycle.hot_keyword_cache
+--      TO 'cx_delegator'@'localhost' WITH GRANT OPTION;
+--
+-- 2) cx_delegator 登录后，把该权限转授给 cx_delegatee：
+--    GRANT SELECT ON bookcycle.hot_keyword_cache TO 'cx_delegatee'@'localhost';
+--
+-- 3) cx_delegatee 登录后成功读取：
+--    SELECT COUNT(*) AS visible_hot_keywords FROM bookcycle.hot_keyword_cache;
+--
+-- 4) 管理员回收 cx_delegatee 的权限：
+--    REVOKE SELECT ON bookcycle.hot_keyword_cache FROM 'cx_delegatee'@'localhost';
+--
+-- 5) cx_delegatee 再次执行同一 SELECT 应失败（ERROR 1142 SELECT command denied）。
+--    管理员随后删除两个临时账号，避免留下委托链。
+--
+-- 生产账号的最终授权见 db/06_dac.sql；本演示不修改生产账号权限。

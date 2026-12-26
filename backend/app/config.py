@@ -131,3 +131,15 @@ def ai_options():
             else "openai_compatible"
         )
     return options
+
+
+def backup_options():
+    """Local backup paths/login profile. Never read or return a DB password."""
+    env = settings()
+    root = Path(__file__).resolve().parents[2]
+    login_path = (env.get("BACKUP_LOGIN_PATH") or "local").strip()
+    if not login_path or any(ch.isspace() for ch in login_path):
+        raise ConfigError("BACKUP_LOGIN_PATH")
+    backup_dir = (env.get("BACKUP_DIR") or str(root / "backups")).strip()
+    secure_dir = (env.get("MYSQL_SECURE_FILE_PRIV") or "").strip()
+    return {"login_path": login_path, "backup_dir": backup_dir, "secure_dir": secure_dir}

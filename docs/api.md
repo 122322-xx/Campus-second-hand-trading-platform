@@ -143,6 +143,19 @@ CSV 文件首行必须按下表顺序排列。可在最前面加对应的主键�
 
 接口只发送脱敏书目、成色、价格和聚合样本；不要向外部模型发送学号、手机号或卖家身份。`DEEPSEEK_API_KEY` 只从后端本机环境读取，不能放进前端或提交的配置示例；本次真实联调证据见 [evidence/phase4/ai-live-deepseek.md](evidence/phase4/ai-live-deepseek.md)。
 
+## 管理员备份与恢复（D）
+
+两个写接口均只允许管理员（Bearer JWT，应用层 `ADMIN`）；不接受任意脚本路径、SQL 或备份文件系统路径。后端调用仓库 `scripts/` 下的受控 PowerShell 入口，使用本机 `BACKUP_LOGIN_PATH`（默认 `local`）和 `BACKUP_DIR` / `MYSQL_SECURE_FILE_PRIV` 配置。
+
+| 方法与路径 | 请求体 | 说明 |
+|---|---|---|
+| `POST /api/admin/backup` | `{"mode":"MYSQLDUMP"}`（默认）或 `{"mode":"SQL_EXPORT"}` | 整库 `mysqldump`，或对 `listing` 使用 `SELECT ... INTO OUTFILE` 做表级导出；返回新 `backup_record`（含状态、文件名、SHA-256、耗时/大小） |
+| `POST /api/admin/backup/restore` | `{}` 或不传 `backup_id` 恢复最近一条 SUCCESS；也可 `{"backup_id": 8}` | `MYSQLDUMP` → 恢复隔离库核验行数/CHECKSUM/视图/过程/触发器；`SQL_EXPORT` → `LOAD DATA` 到影子表并核验 listing 行数/校验和，自动清理临时对象；返回 `ok`、`audit_id`、核对统计 |
+
+`GET /api/admin/acceptance` 的 `backup_records` 现包含 `backup_id, file_name, backup_mode, checksum_sha256, started_at, finished_at, status, operator_id, error_message`；`restore_checks` 返回最近 5 条 `operation_audit.action='RESTORE_DRILL'`（`detail` 已解析为对象）。
+
+常见失败：`401 LOGIN_REQUIRED`、`403 FORBIDDEN`、`404 NOT_FOUND`、`409 BACKUP_NOT_READY/BACKUP_MODE_UNSUPPORTED`、`422 VALIDATION_ERROR`、`502 BACKUP_FAILED`、`503 BACKUP_UNAVAILABLE`、`504 BACKUP_TIMEOUT`。脚本失败不会伪造成功后端状态；`backup_record` 由脚本写 RUNNING→SUCCESS/FAILED。
+
 ## 错误处理
 
 例如 `{"code":"VERSION_CONFLICT","message":"挂牌状态或版本已变化，请刷新"}`。校验失败可能附带 `fields`，CSV 行错误附带 `line`。
