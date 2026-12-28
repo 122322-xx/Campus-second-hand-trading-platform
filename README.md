@@ -104,6 +104,7 @@ A 的数据库、B 的 FastAPI 后端和 C 的 Vue 3 前端已在本机联调；
 | [数据字典](docs/data_dictionary.md) | 表、字段、类型、主外键、索引、视图、存储过程与触发器设计 |
 | [四人分工](docs/division.md) | 四棒角色、交付物、复核矩阵、交接规则和 Git 协作约定 |
 | [S1—S21 验收对照](docs/acceptance.md) | 每个踩分点的计划证据、责任角色和当前状态 |
+| [启动、调库与增删改查入门](docs/database-crud-guide.md) | 面向没学过数据库的同学：启动 MySQL/后端/前端、MySQL 命令行、SQL 增删改查、项目 DB 封装和常见报错 |
 | [第 2 棒交接](docs/handoff-2.md) | B 的后端、并发、测试账号和接口联调说明 |
 | [第 3 棒交接](docs/handoff-3.md) | C 的前端、AI 页面、验收中心、demo 步骤、截图位置与已知问题 |
 | [第 4 棒交接](docs/handoff-4.md) | D 的 DCL、SQL/客户端备份恢复、定时任务、接口/页面、自测结果、已知限制与最终检查 |
