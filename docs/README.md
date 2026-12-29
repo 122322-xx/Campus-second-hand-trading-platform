@@ -12,6 +12,8 @@
 ## 建议阅读顺序
 
 > 没学过数据库、想先知道怎么把系统跑起来、怎么用 SQL 增删改查：先读 [启动、调库与增删改查入门](database-crud-guide.md)。它按“三层关系 → 启动系统 → MySQL 命令行 → 项目代码”的顺序讲，适合和下面的设计文档配合看。
+>
+> 准备答辩或现场演示：看 [答辩演示与数据库操作速查](defense-demo-guide.md)，其中按“本次实际操作复盘 → 增删改查 → 主键/外键/索引 → 视图/过程/触发器 → 并发、加密、防注入 → 特色功能 → 演示顺序”组织。
 
 1. [项目方案 v1.0](project_plan_v1.md)：了解题目、范围、技术选型和风险；第 5 章的岗位方向作为角色背景，执行细节以顺序表为准。
 2. [项目接力顺序表](project_order.md)：了解 A→B→C→D 每棒的交棒条件、交付物和踩分点主责。
@@ -48,6 +50,7 @@
 | [security_matrix.md](security_matrix.md) | 长期数据库账号的授权/拒绝矩阵、授权链实测与 RBAC 分层 | D 主责 |
 | [api.md](api.md) | HTTP 接口、演示流程、AI 估价接口与错误处理 | B 提供，C 联调并补 AI 接口 |
 | [database-crud-guide.md](database-crud-guide.md) | 零基础入门：三个窗口启动、MySQL 命令行、SQL 增删改查、项目 DB 封装、常见错误 | C 整理 |
+| [defense-demo-guide.md](defense-demo-guide.md) | 答辩速查：本次联调复盘、CRUD 前后端映射、主键/外键/索引、视图/过程/触发器、并发控制、加密、防注入和演示顺序 | C 整理 |
 | [preflight.md](preflight.md) | 阶段一 D 的环境、临时库四项预检与数据生成验证 | D 主责 |
 | [evidence/phase4/](evidence/phase4/) | C 端浏览器走查、修复记录和导入测试 CSV | C 主责 |
 | [evidence/phase5/](evidence/phase5/) | D 的 DCL、SQL/客户端备份恢复、mysqlimport、Workbench 自带客户端、定时任务、备份页走查与真实 AI 联调（advice #7/#8） | D 主责 |
