@@ -82,6 +82,7 @@ pwsh -NoProfile -File scripts\register_backup_task.ps1
 - 管理员连接使用 `mysql --login-path=local`；`setup_dac.ps1` 只在被忽略的 `backend/.env` 写随机口令，不输出密码。`prepare_backend.py` 保留已有手机号密钥并补齐 JWT。
 - `backup_db.ps1` 默认写 `backups/`（被 `.gitignore` 忽略）；`backup_tables.ps1` 写 `@@secure_file_priv/bookcycle_backup`，位于仓库外。每次备份写 `backup_record` 的 RUNNING→SUCCESS/FAILED、校验和与操作者。
 - `db/09_backup_restore.sql` 是模板，必须由 `run_sql_backup_demo.ps1` 替换路径后执行；MySQL 8.0 不支持动态 PREPARE `LOAD DATA`。`restore_db.ps1` 的整库校验排除自引用运行日志 `backup_record`，其余 15 张稳定表及 4 视图/3 过程/4 触发器比对一致。
+- 含 JSON 列的表（`ai_advice`、`operation_audit`）按 JSON 语义比对：`mysqldump` 会把 JSON 数值 `42.00` 规范为 `42.0`，直接 `CHECKSUM TABLE` 会误报不一致。`operation_audit` 的业务审计行照常比较，仅忽略 `LOGOUT`、`RESTORE_DRILL` 两类运行日志，使同一备份可以连续做恢复演练。
 - 定时任务实测记录在 [docs/evidence/phase5/scheduled_task.txt](../docs/evidence/phase5/scheduled_task.txt)；完整 D 命令、输出和限制见 [handoff-4.md](../docs/handoff-4.md)。
 
 ## 自动浏览器 E2E smoke（后续补充）

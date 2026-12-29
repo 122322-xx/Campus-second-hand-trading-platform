@@ -19,6 +19,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timezone
+from decimal import Decimal
 
 ROOT = Path(__file__).resolve().parents[1]
 MYSQL_DEFAULT = Path(r"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe")
@@ -34,6 +35,12 @@ OUTFILE_CLAUSE = (
     "CHARACTER SET utf8mb4 FIELDS TERMINATED BY '\\t' "
     "OPTIONALLY ENCLOSED BY '\"' ESCAPED BY '\\\\' LINES TERMINATED BY '\\n'"
 )
+
+# Operation logs are allowed to grow while the application is running.
+# The restore drill itself appends RESTORE_DRILL, and a user signing out
+# appends LOGOUT.  They are ignored for the operation_audit semantic compare;
+# business audit rows (for example PRICE_CHANGE) are still compared.
+IGNORED_OPERATION_AUDIT_ACTIONS = ("LOGOUT", "RESTORE_DRILL")
 
 
 def tool_path(name: str) -> str:
@@ -77,6 +84,35 @@ def checksum_map(raw: str) -> dict[str, str]:
             table_key, value = line.rsplit("\t", 1)
             values[table_key.replace("`", "").strip()] = value
     return values
+
+
+def json_semantic_rows(
+    login_path: str, schema: str, table: str, columns: list[str],
+    order_columns: list[str], where: str = "",
+) -> list:
+    """Return table rows as parsed JSON, so JSON number spellings compare equal.
+
+    mysqldump writes a JSON DECIMAL such as 42.00 as 42.0.  The value is
+    semantically identical but CHECKSUM TABLE hashes the stored bytes and
+    reports a difference after restore.  JSON_ARRAY serializes every column as
+    a single JSON line; parsing floats as Decimal preserves numeric meaning.
+    """
+    column_sql = ",".join(
+        f"`{safe_identifier(column, 'column')}`" for column in columns
+    )
+    order_sql = ",".join(
+        f"`{safe_identifier(column, 'column')}`" for column in (order_columns or columns[:1])
+    )
+    query = (
+        f"SELECT JSON_ARRAY({column_sql}) FROM `{schema}`.`{table}` "
+        f"{where} ORDER BY {order_sql};"
+    )
+    raw = run_sql(login_path, query)
+    return [
+        json.loads(line, parse_float=Decimal)
+        for line in raw.splitlines()
+        if line.strip()
+    ]
 
 
 def run_sql(login_path: str, sql: str, database: str | None = None) -> str:
@@ -325,14 +361,72 @@ def restore_db(args) -> dict:
         # this one operational log exclusion instead of pretending it is static.
         excluded_operational_tables = {"backup_record"}
         compared_tables = [name for name in source_tables if name not in excluded_operational_tables]
+
+        # Discover JSON columns and primary-key columns from the source schema.
+        # JSON columns must be compared semantically: mysqldump normalizes
+        # decimal spellings inside JSON (42.00 -> 42.0), which changes
+        # CHECKSUM TABLE even though the JSON value is unchanged.
+        column_meta = run_sql(
+            args.login_path,
+            "SELECT TABLE_NAME,COLUMN_NAME,DATA_TYPE,COLUMN_KEY "
+            "FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA='bookcycle' ORDER BY TABLE_NAME,ORDINAL_POSITION;",
+        )
+        columns_by_table: dict[str, list[str]] = {}
+        json_columns_by_table: dict[str, list[str]] = {}
+        pk_by_table: dict[str, list[str]] = {}
+        for meta_line in column_meta.splitlines():
+            parts = meta_line.split("\t")
+            if len(parts) != 4:
+                continue
+            table_name, column_name, data_type, column_key = parts
+            columns_by_table.setdefault(table_name, []).append(column_name)
+            if data_type.lower() == "json":
+                json_columns_by_table.setdefault(table_name, []).append(column_name)
+            if column_key == "PRI":
+                pk_by_table.setdefault(table_name, []).append(column_name)
+
         rows = {}
         checksums = []
+        json_semantic_tables = []
         for table in compared_tables:
             safe_identifier(table, "table")
             source_count = int(run_sql(args.login_path, f"SELECT COUNT(*) FROM `bookcycle`.`{table}`;"))
             restored_count = int(run_sql(args.login_path, f"SELECT COUNT(*) FROM `{temp_db}`.`{table}`;"))
+            semantic_where = ""
+            if table == "operation_audit":
+                ignored = ",".join(
+                    f"'{action}'" for action in IGNORED_OPERATION_AUDIT_ACTIONS
+                )
+                # Operational log rows may grow between backup and restore
+                # (the restore itself appends RESTORE_DRILL). Compare business
+                # audit rows only; keep the table included in the drill.
+                semantic_where = f"WHERE action NOT IN ({ignored})"
+                source_count = int(run_sql(
+                    args.login_path,
+                    f"SELECT COUNT(*) FROM `bookcycle`.`operation_audit` {semantic_where};",
+                ))
+                restored_count = int(run_sql(
+                    args.login_path,
+                    f"SELECT COUNT(*) FROM `{temp_db}`.`operation_audit` {semantic_where};",
+                ))
             if source_count != restored_count:
                 raise RuntimeError(f"表 {table} 恢复行数不一致：{source_count} != {restored_count}")
+            if table in json_columns_by_table:
+                order_columns = pk_by_table.get(table) or columns_by_table[table][:1]
+                source_rows = json_semantic_rows(
+                    args.login_path, "bookcycle", table,
+                    columns_by_table[table], order_columns, semantic_where,
+                )
+                restored_rows = json_semantic_rows(
+                    args.login_path, temp_db, table,
+                    columns_by_table[table], order_columns, semantic_where,
+                )
+                if source_rows != restored_rows:
+                    raise RuntimeError(f"表 {table} JSON 语义比较不一致")
+                rows[table] = source_count
+                json_semantic_tables.append(table)
+                continue
             raw_checksums = run_sql(
                 args.login_path,
                 f"CHECKSUM TABLE `bookcycle`.`{table}`,`{temp_db}`.`{table}`;",
@@ -371,6 +465,8 @@ def restore_db(args) -> dict:
             "checksums_match": True,
             "objects_match": True,
             "excluded_operational_tables": sorted(excluded_operational_tables),
+            "json_semantic_tables": sorted(json_semantic_tables),
+            "ignored_operation_audit_actions": sorted(IGNORED_OPERATION_AUDIT_ACTIONS),
             "views_compared": counts["views"],
             "routines_compared": counts["procedures"],
             "triggers_compared": counts["triggers"],
